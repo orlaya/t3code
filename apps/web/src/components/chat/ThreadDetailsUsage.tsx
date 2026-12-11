@@ -190,7 +190,12 @@ export function readContextWindow(usage: ContextWindowSnapshot) {
   const threshold = usage.autoCompactThreshold ?? null;
   const tone: UsageTone =
     used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null;
-  return { maxTokens, used, threshold, tone };
+  // Where auto-compaction kicks in, as a percentage along the bar.
+  const tick =
+    maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens
+      ? (threshold / maxTokens) * 100
+      : null;
+  return { maxTokens, used, threshold, tone, tick };
 }
 
 /** Exact counts and the auto-compaction point, shared by the panel row and the composer strip. */
@@ -223,11 +228,7 @@ export function ContextWindowTooltip({ usage }: { readonly usage: ContextWindowS
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
 export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
-  const { maxTokens, used, threshold, tone } = readContextWindow(usage);
-  const tick =
-    maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens
-      ? (threshold / maxTokens) * 100
-      : null;
+  const { maxTokens, used, tone, tick } = readContextWindow(usage);
   const gt = useGT();
   const formattingLocale = useFormattingLocale();
   const usedTokens = formatContextWindowTokens(usage.usedTokens, formattingLocale);
@@ -426,32 +427,7 @@ export function UsageRow({
         <span className="max-w-28 truncate text-muted-foreground group-hover:text-foreground">
           {label}
         </span>
-        {fill !== null ? (
-          <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20">
-            {fill > 0 ? (
-              <span
-                className={cn(
-                  "absolute inset-y-0 left-0 rounded-full",
-                  tone === "error"
-                    ? "bg-error"
-                    : tone === "warning"
-                      ? "bg-warning"
-                      : muted
-                        ? "bg-muted-foreground"
-                        : "bg-foreground/80",
-                )}
-                style={{ width: `max(${fill}%, 6px)` }}
-              />
-            ) : null}
-            {tick !== null ? (
-              <span
-                aria-hidden
-                className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
-                style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-              />
-            ) : null}
-          </span>
-        ) : null}
+        {fill !== null ? <UsageBar fill={fill} tone={tone} tick={tick} muted={muted} /> : null}
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.
@@ -482,5 +458,52 @@ export function UsageRow({
         </div>
       </TooltipPopup>
     </Tooltip>
+  );
+}
+
+/** A hairline that fills from 0 to 100, with an optional tick marker. Shared by usage rows and the composer strip. */
+export function UsageBar({
+  fill,
+  tone,
+  tick = null,
+  muted = false,
+  className,
+}: {
+  readonly fill: number;
+  readonly tone: UsageTone;
+  readonly tick?: number | null;
+  readonly muted?: boolean;
+  readonly className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20",
+        className,
+      )}
+    >
+      {fill > 0 ? (
+        <span
+          className={cn(
+            "absolute inset-y-0 left-0 rounded-full",
+            tone === "error"
+              ? "bg-error"
+              : tone === "warning"
+                ? "bg-warning"
+                : muted
+                  ? "bg-muted-foreground"
+                  : "bg-foreground/80",
+          )}
+          style={{ width: `max(${fill}%, 6px)` }}
+        />
+      ) : null}
+      {tick !== null ? (
+        <span
+          aria-hidden
+          className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
+          style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
+        />
+      ) : null}
+    </span>
   );
 }

@@ -5,12 +5,12 @@ import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { ContextWindowTooltip, readContextWindow } from "./ThreadDetailsUsage";
+import { ContextWindowTooltip, readContextWindow, UsageBar } from "./ThreadDetailsUsage";
 
-// Only the used count; the thread details panel shows it against the window's size.
+// The bar and used count only; the thread details panel shows it against the window's size.
 export function ComposerContextUsage({ usage }: { readonly usage: ContextWindowSnapshot }) {
   const gt = useGT();
-  const { tone } = readContextWindow(usage);
+  const { used, tone, tick } = readContextWindow(usage);
   const usedTokens = formatContextWindowTokens(usage.usedTokens, useFormattingLocale());
   return (
     <Tooltip>
@@ -21,7 +21,7 @@ export function ComposerContextUsage({ usage }: { readonly usage: ContextWindowS
             aria-label={gt`Context: ${{ usedTokens }} tokens used`}
             data-composer-context-control
             className={cn(
-              "ml-auto shrink-0 cursor-default rounded-md px-1.75 whitespace-nowrap tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "ml-auto inline-flex shrink-0 cursor-default items-center gap-2 rounded-md px-1.75 whitespace-nowrap tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               tone === "error"
                 ? "text-error-foreground"
                 : tone === "warning"
@@ -31,6 +31,9 @@ export function ComposerContextUsage({ usage }: { readonly usage: ContextWindowS
           />
         }
       >
+        {used !== null ? (
+          <UsageBar fill={used} tone={tone} tick={tick} muted className="w-16" />
+        ) : null}
         {usedTokens}
       </TooltipTrigger>
       <TooltipPopup side="top">

@@ -15,7 +15,9 @@ const contextChipVariants = cva(
         image: "[--context-chip-accent:var(--context-chip-image)]",
         video: "[--context-chip-accent:var(--context-chip-video)]",
         file: "[--context-chip-accent:var(--context-chip-file)]",
-        mention: "[--context-chip-accent:var(--context-chip-mention)]",
+        // File mentions and links: bold text, no icon; index.css adds the orange underline.
+        // Same ink inside message bubbles, so sent messages match responses.
+        mention: "font-bold [--context-chip-ink:var(--foreground)]",
         terminal: "[--context-chip-accent:var(--context-chip-terminal)]",
         element: "[--context-chip-accent:var(--context-chip-element)]",
         "preview-annotation": "[--context-chip-accent:var(--context-chip-preview-annotation)]",
@@ -63,6 +65,7 @@ function ContextChip({ className, kind, state, shape, render, ...props }: Contex
   const defaultProps = {
     className: cn(contextChipVariants({ kind, state, shape }), className),
     "data-slot": "context-chip",
+    "data-kind": kind,
     "data-state": state,
   };
   return useRender({

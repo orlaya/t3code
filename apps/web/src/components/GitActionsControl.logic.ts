@@ -709,28 +709,33 @@ export function resolveChangesTotals(
       breakdown: summarizeChangedFiles(branchPreview.files),
     };
   }
-  if (!status) return null;
+  const tree = resolveUncommittedTotals(status);
+  if (!status || !tree) return null;
   const branch = status.branchChanges;
-  const tree = { ...status.workingTree, baseRef: null };
-  const selected =
-    branch && (branch.insertions > 0 || branch.deletions > 0)
-      ? branch
-      : tree.insertions > 0 || tree.deletions > 0
-        ? tree
-        : (branch ?? tree);
+  if (branch && (branch.insertions > 0 || branch.deletions > 0))
+    return { ...branch, breakdown: null };
+  if (tree.insertions > 0 || tree.deletions > 0 || !branch) return tree;
+  return { ...branch, breakdown: null };
+}
+
+export function resolveUncommittedTotals(
+  status: VcsStatusResult | null | undefined,
+): ChangesLineTotals | null {
+  if (!status) return null;
+  const tree = status.workingTree;
   return {
-    insertions: selected.insertions,
-    deletions: selected.deletions,
-    baseRef: selected.baseRef,
+    insertions: tree.insertions,
+    deletions: tree.deletions,
+    baseRef: null,
     breakdown:
-      selected === tree && tree.filesOmitted !== true
-        ? summarizeChangedFiles(
+      tree.filesOmitted === true
+        ? null
+        : summarizeChangedFiles(
             tree.files.map((file) => ({
               path: file.path,
               additions: file.insertions,
               deletions: file.deletions,
             })),
-          )
-        : null,
+          ),
   };
 }

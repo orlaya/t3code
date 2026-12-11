@@ -93,6 +93,7 @@ interface ThreadDetailsPanelProps extends Pick<
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest: () => void;
   onOpenChanges?: () => void;
+  onOpenUncommitted?: () => void;
   onRunProjectScript: (script: ProjectScript) => void;
   onAddProjectScript: ComponentProps<typeof ProjectScriptsControl>["onAddScript"];
   onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
@@ -200,7 +201,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             offersGit &&
             props.activeProjectName !== undefined &&
             (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
-            (visible.gitActions || (visible.changes && folderIsRepo)),
+            (visible.gitActions || ((visible.changes || visible.uncommitted) && folderIsRepo)),
           // Also for a project that tracks nothing: a thread can change a submodule.
           repositories: offersGit && density !== "essential" && visible.repositories,
         };
@@ -269,12 +270,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 compact={density !== "full"}
                 showActions={visible.gitActions}
                 showChanges={visible.changes}
+                showUncommitted={visible.uncommitted}
                 gitCwd={props.gitCwd}
                 name={props.activeProjectName ?? ""}
                 workspaceMutationId={props.workspaceMutationId}
                 activeThreadRef={activeThreadRef}
                 {...(props.draftId ? { draftId: props.draftId } : {})}
                 {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
+                {...(props.onOpenUncommitted ? { onOpenUncommitted: props.onOpenUncommitted } : {})}
               />
             ) : null,
           repositories: show.repositories ? (

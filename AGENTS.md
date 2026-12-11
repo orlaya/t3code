@@ -44,6 +44,7 @@ More in [00_development.md](docs/operations/00_development.md).
 ## Verifying
 
 - Run `vp fmt`, `vp run typecheck` and `vp run lint`, plus any tests near what you changed: `vp test run <files>` from the package's folder.
+- If you only changed `.css` files, `vp fmt` is enough: typecheck and lint don't read CSS. Tailwind classes in `.tsx` still need lint.
 - Don't write UI tests.
 - Only add a test for logic that's easy to get wrong, or where a bug could lose or mix up data. Keep it small. No new tests is normal.
 - If a change breaks an existing test, update it. If it covers something we've removed, delete it.
@@ -79,5 +80,6 @@ Read the matching doc before a bigger change in that area:
 - Derive in render and act in handlers. React effects are only for syncing with something outside React.
 - Inferred types over annotations. No `any`.
 - Comment only what the code can't show, in 1 to 4 lines, no `//!` module comments, no jsdoc on anything exported.
+- Markdown looks exactly the same in my messages as in responses. Style changes go to both, no overrides for one side.
 - A way in needs a way out: if you can close, hide or snooze something, you can undo it.
 - File length don't pile it on, but don't bother splitting what is already there.

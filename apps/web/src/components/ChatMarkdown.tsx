@@ -1064,7 +1064,6 @@ function useChatMarkdownState(
             ? resolveWorkspaceFilePath(fileLinkMeta.filePath, cwd)
             : fileLinkMeta.filePath
         }
-        isAppBundle={isAppBundle}
         workspaceRelativePath={fileLinkMeta.workspaceRelativePath}
         panelPath={isAppBundle ? null : panelPath}
         line={fileLinkMeta.line}
@@ -1079,7 +1078,6 @@ function useChatMarkdownState(
         )}
         spoken={spoken}
         copyMarkdown={copyMarkdown}
-        theme={resolvedTheme}
         threadRef={threadRef}
         onOpen={
           canOpenApp
@@ -1664,7 +1662,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
           }}
         >
           {faviconHost && hasText && !isPullRequestAutolink ? (
-            <MarkdownExternalLinkContent host={faviconHost} plainText={plainHastText(node)}>
+            <MarkdownExternalLinkContent plainText={plainHastText(node)}>
               {linkChildren}
             </MarkdownExternalLinkContent>
           ) : (

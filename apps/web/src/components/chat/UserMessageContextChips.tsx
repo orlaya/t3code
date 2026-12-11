@@ -2,7 +2,6 @@ import { msg, T, useGT, useMessages } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
 import { useNativeFileDrag } from "../../useNativeFileDrag";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
-import { documentChipKindForFileName } from "~/pierre-icons";
 import { isSvgAttachment } from "@t3tools/shared/image";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { ReadOnlySourcePreview } from "../files/AttachmentFilePreview";
@@ -24,7 +23,7 @@ import { ResponseReplyCard } from "./AssistantCitationChip";
 import { MessageCircleIcon, MousePointerClickIcon, PaintbrushIcon } from "lucide-react";
 import type { ComposerContextId, KnownComposerContextRecord } from "@t3tools/contracts";
 import { buildExpandedImagePreview } from "./ExpandedImagePreview";
-import { WorkspaceEntryIcon, WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
+import { WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
 import { TerminalContextInlineChip } from "./TerminalContextInlineChip";
 import {
   ContextChipPopover as UserMessageContextPopover,
@@ -79,7 +78,7 @@ function UserMessageMentionChip(props: {
       render={
         <ContextChip
           {...nativeDrag}
-          kind={documentChipKindForFileName(props.record.path) ?? "mention"}
+          kind="mention"
           render={<button type="button" />}
           aria-label={gt`Preview ${{ name: props.record.path }}`}
           data-markdown-copy={props.copyMarkdown}
@@ -88,12 +87,6 @@ function UserMessageMentionChip(props: {
               useRightPanelStore.getState().openFile(ctx.threadRef, props.record.path);
           }}
         >
-          <WorkspaceEntryIcon
-            path={props.record.path}
-            environmentId={ctx.activeThreadEnvironmentId}
-            cwd={ctx.workspaceRoot}
-            theme={ctx.resolvedTheme}
-          />
           <ContextChipLabel>{props.record.label}</ContextChipLabel>
         </ContextChip>
       }

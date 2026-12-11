@@ -2156,10 +2156,6 @@ code {
   list-style-type: lower-roman;
 }
 
-.chat-markdown.user-message-markdown ol {
-  list-style-type: decimal;
-}
-
 /* Spaces a user typed at the start of a line, which Markdown would otherwise drop. pre-wrap, not
    pre, so an indent wider than the bubble wraps instead of pushing the line's text out of view.
    Not selectable, so a selection, a drag or a copy carries the text as it did before. */
@@ -2194,7 +2190,7 @@ code {
 }
 
 /* Triple-click selection stops at block-level boxes, flex items included, so file chips in
-   prose stay inline-level down to the icon and label. Chromium also stops it at
+   prose stay inline-level down to the label. Chromium also stops it at
    draggable="true" (desktop native file drags) unless user-select is set back to text. */
 .chat-markdown-file-link {
   display: inline-block;
@@ -2211,30 +2207,37 @@ code {
   margin-inline-end: -0.15em;
 }
 
-.chat-markdown-file-link > :is(svg, img) {
-  display: inline;
-  margin-inline-end: 0.2em;
-  vertical-align: -0.125em;
-}
-
-/* Firefox resolves a drag over the sprite icon's <use> to the shared <symbol> and collapses the
-   selection there, or snaps an unselectable icon's point into the text before it. Passing the
-   pointer to the chip lands the selection at its label. Chromium keeps triple-click line
-   selection only without user-select: none here. */
-@supports (-moz-appearance: none) {
-  .chat-markdown-file-link > svg {
-    pointer-events: none;
-    user-select: none;
-  }
-}
-
 .chat-markdown-file-link > [data-slot="context-chip-label"] {
   display: inline;
 }
 
-/* File links and context chips own their color and focus ring. */
-.chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"])) {
-  color: var(--info-foreground);
+[data-slot="context-chip"][data-kind="mention"] > [data-slot="context-chip-label"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.15em;
+  text-decoration-color: color-mix(in srgb, #e08f43 70%, var(--muted));
+}
+
+:is(a, button:enabled)[data-slot="context-chip"][data-kind="mention"]:is(:hover, :focus-visible)
+  > [data-slot="context-chip-label"] {
+  text-decoration-color: #e08f43;
+}
+
+/* Web links match file links (ContextChip's mention kind) but with a blue underline. File
+   links and context chips own their color and focus ring. */
+.chat-markdown
+  a:not(
+    .chat-markdown-file-link,
+    :has([data-slot="context-chip-label"]),
+    [data-markdown-image-link],
+    [data-footnote-ref],
+    [data-footnote-backref]
+  ) {
+  font-weight: bold;
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.15em;
+  text-decoration-color: color-mix(in srgb, var(--info-foreground) 40%, transparent);
 }
 
 .chat-markdown
@@ -2242,17 +2245,8 @@ code {
     .chat-markdown-file-link,
     :has([data-slot="context-chip-label"]),
     [data-markdown-image-link]
-  ):hover,
-.chat-markdown
-  a:not(
-    .chat-markdown-file-link,
-    :has([data-slot="context-chip-label"]),
-    [data-markdown-image-link]
-  ):focus-visible {
-  background-image: radial-gradient(circle, currentcolor 0.75px, transparent 1px);
-  background-position: left bottom;
-  background-repeat: repeat-x;
-  background-size: 4px 2px;
+  ):is(:hover, :focus-visible) {
+  text-decoration-color: var(--info-foreground);
 }
 
 :is(.chat-markdown, .composer-tiptap) blockquote {
@@ -2325,15 +2319,10 @@ code {
   border-radius: 0.25rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  background: color-mix(in srgb, var(--contrast-foreground) 10%, transparent);
-  padding: 0.1em 0.35em;
-  color: var(--contrast-foreground);
+  padding: 0.1em 0.25em;
+  color: #a19385;
   font-size: 0.85em;
-}
-
-.chat-markdown.user-message-markdown :not(pre) > code {
-  background: color-mix(in srgb, var(--contrast-message-foreground) 10%, transparent);
-  color: var(--contrast-message-foreground);
+  font-style: italic;
 }
 
 .chat-markdown strong {

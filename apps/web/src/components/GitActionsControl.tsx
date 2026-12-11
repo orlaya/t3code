@@ -60,6 +60,8 @@ import {
   type DefaultBranchConfirmableAction,
   requiresDefaultBranchConfirmation,
   resolveChangesTotals,
+  resolveUncommittedTotals,
+  type ChangesLineTotals,
   resolveDefaultBranchActionDialogCopy,
   resolveFeatureBranchUnavailableReason,
   resolveGitActionProgressPresentation,
@@ -161,6 +163,8 @@ interface GitActionsViewProps {
   showActions?: boolean;
   showChanges?: boolean;
   onOpenChanges?: () => void;
+  showUncommitted?: boolean;
+  onOpenUncommitted?: () => void;
   workspaceMutationId?: string | null;
 }
 
@@ -443,6 +447,85 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
         </div>
       </div>
     </div>
+  );
+}
+
+function ChangesSummaryRow({
+  label,
+  baseLabel,
+  totals,
+  breakdown,
+  onOpen,
+}: {
+  readonly label: string;
+  readonly baseLabel: string | null;
+  readonly totals: { readonly insertions: number; readonly deletions: number };
+  readonly breakdown: ChangesLineTotals["breakdown"] | undefined;
+  readonly onOpen: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <ThreadDetailsControl
+            type="button"
+            variant="ghost"
+            size="sm"
+            part="row"
+            disabled={!onOpen}
+            onClick={onOpen}
+          />
+        }
+      >
+        <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+          <span className="shrink-0">{label}</span>
+          {baseLabel ? (
+            <SharedTooltipTrigger
+              render={
+                <span className="pointer-events-auto min-w-0 truncate font-normal text-muted-foreground" />
+              }
+              label={baseLabel}
+              className="max-w-96 break-words"
+            >
+              {baseLabel}
+            </SharedTooltipTrigger>
+          ) : null}
+          <span
+            role="group"
+            aria-label={gt`${{ additions: totals.insertions }} additions, ${{ deletions: totals.deletions }} deletions`}
+            className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums"
+          >
+            <span
+              aria-hidden="true"
+              className={
+                totals.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
+              }
+            >
+              +{formatDiffCount(totals.insertions)}
+            </span>
+            <span
+              aria-hidden="true"
+              className={
+                totals.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
+              }
+            >
+              -{formatDiffCount(totals.deletions)}
+            </span>
+          </span>
+        </span>
+      </TooltipTrigger>
+      {breakdown && (totals.insertions > 0 || totals.deletions > 0) ? (
+        // Base UI fixes the popup width on open; remeasure when the breakdown changes.
+        <TooltipPopup key={JSON.stringify(breakdown)} side="bottom">
+          <ChangeBreakdownGrid
+            breakdown={breakdown}
+            total={{ additions: totals.insertions, deletions: totals.deletions }}
+          />
+        </TooltipPopup>
+      ) : null}
+    </Tooltip>
   );
 }
 
@@ -1011,6 +1094,8 @@ function CheckoutGitActionsControl({
   showActions = true,
   showChanges = true,
   onOpenChanges,
+  showUncommitted = false,
+  onOpenUncommitted,
   workspaceMutationId = null,
 }: GitActionsControlProps) {
   const gt = useGT();
@@ -1100,6 +1185,11 @@ function CheckoutGitActionsControl({
     changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
   );
   const changesTotals = resolvedChangesTotals ?? { insertions: 0, deletions: 0 };
+  const uncommittedTotals = resolveUncommittedTotals(gitStatusForActions) ?? {
+    insertions: 0,
+    deletions: 0,
+    breakdown: null,
+  };
   const changesBreakdown = resolvedChangesTotals?.breakdown ?? null;
   const changesBaseLabel = resolvedChangesTotals
     ? resolvedChangesTotals.baseRef === null
@@ -1764,74 +1854,24 @@ function CheckoutGitActionsControl({
         </div>
       )}
 
+      {showUncommitted && isRepo && !quietEmptyDraft ? (
+        <ChangesSummaryRow
+          label={gt`Uncommitted`}
+          baseLabel={null}
+          totals={uncommittedTotals}
+          breakdown={uncommittedTotals.breakdown}
+          onOpen={onOpenUncommitted}
+        />
+      ) : null}
+
       {showChanges && isRepo && !quietEmptyDraft ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <ThreadDetailsControl
-                type="button"
-                variant="ghost"
-                size="sm"
-                part="row"
-                disabled={!onOpenChanges}
-                onClick={onOpenChanges}
-              />
-            }
-          >
-            <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-              <span className="shrink-0">
-                <T>Changes</T>
-              </span>
-              {changesBaseLabel ? (
-                <SharedTooltipTrigger
-                  render={
-                    <span className="pointer-events-auto min-w-0 truncate font-normal text-muted-foreground" />
-                  }
-                  label={changesBaseLabel}
-                  className="max-w-96 break-words"
-                >
-                  {changesBaseLabel}
-                </SharedTooltipTrigger>
-              ) : null}
-              <span
-                role="group"
-                aria-label={gt`${{ additions: changesTotals.insertions }} additions, ${{ deletions: changesTotals.deletions }} deletions`}
-                className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums"
-              >
-                <span
-                  aria-hidden="true"
-                  className={
-                    changesTotals.insertions
-                      ? "text-diff-addition-foreground"
-                      : "text-muted-foreground"
-                  }
-                >
-                  +{formatDiffCount(changesTotals.insertions)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={
-                    changesTotals.deletions
-                      ? "text-diff-deletion-foreground"
-                      : "text-muted-foreground"
-                  }
-                >
-                  -{formatDiffCount(changesTotals.deletions)}
-                </span>
-              </span>
-            </span>
-          </TooltipTrigger>
-          {changesBreakdown && (changesTotals.insertions > 0 || changesTotals.deletions > 0) ? (
-            // Base UI fixes the popup width on open; remeasure when the breakdown changes.
-            <TooltipPopup key={JSON.stringify(changesBreakdown)} side="bottom">
-              <ChangeBreakdownGrid
-                breakdown={changesBreakdown}
-                total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
-              />
-            </TooltipPopup>
-          ) : null}
-        </Tooltip>
+        <ChangesSummaryRow
+          label={gt`Changes`}
+          baseLabel={changesBaseLabel}
+          totals={changesTotals}
+          breakdown={changesBreakdown}
+          onOpen={onOpenChanges}
+        />
       ) : null}
 
       <Dialog
