@@ -98,11 +98,14 @@ export function shouldShowComposerContextStrip(input: {
   hasActiveProject: boolean;
   isGitRepo: boolean;
   showEnvironmentIndicator: boolean;
+  hasContextUsage: boolean;
 }): boolean {
   // A new thread always shows the strip, since it names the permissions the first send uses.
+  // A thread with a token count shows it too, git or not, since the strip carries that count.
   return (
     input.hasActiveProject &&
     (input.isDraftHeroState ||
+      input.hasContextUsage ||
       (input.persistInActiveThreads && (input.isGitRepo || input.showEnvironmentIndicator)))
   );
 }

@@ -1,5 +1,5 @@
 import { ComposerSelectControl } from "./chat/ComposerControl";
-import { ComposerContextLabel } from "./ComposerContextLabel";
+import { COMPOSER_COMPACT_ONLY_ICON_CLASS, ComposerContextLabel } from "./ComposerContextLabel";
 import { FolderGit2Icon, FolderGitIcon, FolderIcon } from "lucide-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 import { T, useGT, useMessages } from "gt-react";
@@ -76,15 +76,15 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
   if (envLocked || forceNewWorktree) {
     const lockedRow = (
       <span
-        className="inline-flex h-7 min-w-0 items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
+        className="inline-flex h-7 min-w-0 items-center gap-1.5 border border-transparent px-1.75 font-normal text-sm sm:h-6 sm:text-xs"
         data-composer-context-control
       >
         {activeWorktreePath ? (
-          <FolderGitIcon className="size-3" />
+          <FolderGitIcon className={`size-3 ${COMPOSER_COMPACT_ONLY_ICON_CLASS}`} />
         ) : effectiveEnvMode === "worktree" ? (
-          <FolderGit2Icon className="size-3" />
+          <FolderGit2Icon className={`size-3 ${COMPOSER_COMPACT_ONLY_ICON_CLASS}`} />
         ) : (
-          <FolderIcon className="size-3" />
+          <FolderIcon className={`size-3 ${COMPOSER_COMPACT_ONLY_ICON_CLASS}`} />
         )}
         <ComposerContextLabel>
           {forceNewWorktree
@@ -141,11 +141,11 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
         }
       >
         {effectiveEnvMode === "worktree" ? (
-          <FolderGit2Icon className="size-3" />
+          <FolderGit2Icon className={`size-3 ${COMPOSER_COMPACT_ONLY_ICON_CLASS}`} />
         ) : activeWorktreePath ? (
-          <FolderGitIcon className="size-3" />
+          <FolderGitIcon className={`size-3 ${COMPOSER_COMPACT_ONLY_ICON_CLASS}`} />
         ) : (
-          <FolderIcon className="size-3" />
+          <FolderIcon className={`size-3 ${COMPOSER_COMPACT_ONLY_ICON_CLASS}`} />
         )}
         <ComposerContextLabel>
           <SelectValue />

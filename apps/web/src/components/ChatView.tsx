@@ -246,6 +246,7 @@ import {
 } from "./chat/ThreadHandoffBanner";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
+import { ComposerContextUsage } from "./chat/ComposerContextUsage";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
 import { hasPresentedActiveVoiceInput } from "../speech/voiceInputSession";
@@ -2128,6 +2129,7 @@ export default function ChatView(props: ChatViewProps) {
       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
       isGitRepo,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
+      hasContextUsage: activeContextWindow !== null,
     });
   const terminalShortcutLabelOptions = {
     context: {
@@ -4482,7 +4484,11 @@ export default function ChatView(props: ChatViewProps) {
                                   }
                                   availableEnvironments={logicalProjectEnvironments}
                                   {...(isServerThread
-                                    ? {}
+                                    ? {
+                                        trailing: activeContextWindow ? (
+                                          <ComposerContextUsage usage={activeContextWindow} />
+                                        ) : null,
+                                      }
                                     : {
                                         trailing: (
                                           <ComposerContextPermissions

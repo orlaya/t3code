@@ -3,6 +3,10 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { THREAD_DETAILS_PANEL_LABEL_CLASS } from "./chat/threadDetailsPanelStyles";
 
+// The strip reads as text; icons only stand in once a squeezed strip collapses its labels.
+export const COMPOSER_COMPACT_ONLY_ICON_CLASS =
+  "hidden group-data-[compact]/composer-context:inline-flex";
+
 export function ComposerContextLabel({
   children,
   displayMode = "toolbar",

@@ -1,6 +1,6 @@
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
 import { contextMenuSourceOf } from "../contextMenuSource";
-import { ComposerContextLabel } from "./ComposerContextLabel";
+import { COMPOSER_COMPACT_ONLY_ICON_CLASS, ComposerContextLabel } from "./ComposerContextLabel";
 import { useRightPanelStore } from "../rightPanelStore";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -17,7 +17,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { GitBranchIcon } from "lucide-react";
+import { ChevronDownIcon, GitBranchIcon } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -990,10 +990,15 @@ export function BranchToolbarBranchSelector({
             // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
             aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
           >
+            {displayMode === "panel" ? null : (
+              <ChevronDownIcon className="size-3 shrink-0 group-data-[compact]/composer-context:hidden" />
+            )}
             <GitBranchIcon
               className={cn(
                 "size-3 shrink-0",
-                displayMode === "panel" && THREAD_DETAILS_PANEL_ICON_CLASS,
+                displayMode === "panel"
+                  ? THREAD_DETAILS_PANEL_ICON_CLASS
+                  : COMPOSER_COMPACT_ONLY_ICON_CLASS,
               )}
             />
             <ComposerContextLabel displayMode={displayMode}>

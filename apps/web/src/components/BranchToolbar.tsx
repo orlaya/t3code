@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { readLocalApi } from "../localApi";
 import { stackedThreadToast, toastManager } from "./ui/toast";
-import { ComposerContextLabel } from "./ComposerContextLabel";
+import { COMPOSER_COMPACT_ONLY_ICON_CLASS, ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -259,7 +259,11 @@ const RunContextSelector = memo(function RunContextSelector({
   };
   const workspaceIcon = (
     <SharedTooltipTrigger
-      render={<span className="inline-flex shrink-0" />}
+      render={
+        <span
+          className={cn("inline-flex shrink-0", !isPanel && COMPOSER_COMPACT_ONLY_ICON_CLASS)}
+        />
+      }
       label={
         isPanel
           ? forceNewWorktree
@@ -876,7 +880,6 @@ export const BranchToolbar = memo(function BranchToolbar({
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
             showGitControls ? "hidden @xl/composer-surface:flex" : "flex",
-            "flex-1",
           )}
         >
           {showEnvironmentIndicator && availableEnvironments && (
@@ -923,10 +926,7 @@ export const BranchToolbar = memo(function BranchToolbar({
       ) : null}
       {!showGitControls ? null : !showBranchControls ? (
         startsNewWorktree ? (
-          <span
-            className="min-w-0 flex-initial truncate px-1.75 @xl/composer-surface:ml-auto"
-            data-composer-context-control
-          >
+          <span className="min-w-0 flex-initial truncate px-1.75" data-composer-context-control>
             {plainProjectBaseBranch === ""
               ? m(msg("Each repository starts from its own default branch"))
               : m(
@@ -938,7 +938,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         <BranchToolbarBranchSelector
           forceNewWorktree={forceNewWorktree}
           ref={branchSelectorRef}
-          className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
+          className="min-w-0 flex-initial"
           environmentId={environmentId}
           threadId={threadId}
           {...(draftId ? { draftId } : {})}
