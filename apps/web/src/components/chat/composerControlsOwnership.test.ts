@@ -4,7 +4,6 @@ import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
 
 const base = {
   matchesDefault: true,
-  collapsed: false,
   measuredHiddenBlockCount: 0,
 };
 

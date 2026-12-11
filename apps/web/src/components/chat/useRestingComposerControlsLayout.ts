@@ -1,18 +1,11 @@
 import { measureRestingComposerControls } from "./restingComposerControlsMeasurement";
 import { observeResize } from "~/lib/observeResize";
 import { resolveRestingComposerControlsLayout } from "../composerFooterLayout";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
-export function useRestingComposerControlsLayout(
-  host: HTMLDivElement | null,
-  useControlsAsHost = false,
-) {
+// Measures which composer controls fit in their own row: overflowing ones go icon-only, then hide.
+export function useRestingComposerControlsLayout() {
   const [controls, setControls] = useState<HTMLDivElement | null>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
-  const attachControls = (element: HTMLDivElement | null) => {
-    controlsRef.current = element;
-    setControls(element);
-  };
   const [layout, setLayout] = useState<{
     hiddenCount: number;
     iconOnlyCount?: number;
@@ -20,14 +13,13 @@ export function useRestingComposerControlsLayout(
   }>({ hiddenCount: 0, visible: true });
 
   const measure = () => {
-    const currentHost = useControlsAsHost ? controls : host;
-    if (currentHost === null || !controls) return;
+    if (!controls) return;
 
     const measurement = measureRestingComposerControls(controls);
     if (!measurement) return;
-    const style = getComputedStyle(currentHost);
+    const style = getComputedStyle(controls);
     const hostWidth =
-      currentHost.clientWidth -
+      controls.clientWidth -
       (Number.parseFloat(style.paddingInlineStart) || 0) -
       (Number.parseFloat(style.paddingInlineEnd) || 0);
 
@@ -47,14 +39,12 @@ export function useRestingComposerControlsLayout(
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes control resize, DOM mutations and font loading to measure which controls fit
   useLayoutEffect(() => {
-    const currentHost = useControlsAsHost ? controls : host;
-    if (!currentHost || !controls) return;
+    if (!controls) return;
     let stopObserving = () => {};
     const observeControls = () => {
       stopObserving();
       stopObserving = observeResize(
         [
-          currentHost,
           controls,
           ...controls.querySelectorAll<HTMLElement>(
             "[data-resting-block], [data-composer-control-label], [data-chat-provider-model-picker-label]",
@@ -73,13 +63,11 @@ export function useRestingComposerControlsLayout(
       mutations.disconnect();
       document.fonts.removeEventListener("loadingdone", measure);
     };
-  }, [host, controls, useControlsAsHost, measure]);
+  }, [controls, measure]);
 
   return {
-    controlsRef,
-    attachControls,
+    attachControls: setControls,
     hiddenBlockCount: layout.hiddenCount,
     iconOnlyBlockCount: layout.iconOnlyCount ?? 0,
-    controlsVisible: layout.visible,
   };
 }

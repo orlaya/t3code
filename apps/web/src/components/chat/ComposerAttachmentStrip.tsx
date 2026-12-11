@@ -7,7 +7,7 @@ import type {
 } from "@t3tools/contracts";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { T, useGT, useMessages, plural, part } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import {
   CircleAlertIcon,
   FileIcon,
@@ -39,7 +39,6 @@ import {
   shouldAnimateSnapShotArrival,
 } from "../../lib/snapShotAnimation";
 import { cn } from "~/lib/utils";
-import { getRestingComposerImagePreviewCounts } from "../composerFooterLayout";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { AttachmentFilePreview } from "../files/AttachmentFilePreview";
 import { AttachmentImage } from "../media/AttachmentImage";
@@ -606,101 +605,6 @@ export function ComposerFilePreviewDialog({
         />
       </DialogPopup>
     </Dialog>
-  );
-}
-
-/** Thumbnails beside the single-line prompt while the composer rests. */
-export function ComposerRestingImagePreviews({
-  images,
-  allImages,
-  resolvedTheme,
-  onExpandImage,
-  onCopySnapshot,
-  onSaveImageEdit,
-  onShowMore,
-}: {
-  readonly images: ReadonlyArray<ComposerImageAttachment>;
-  readonly allImages: ReadonlyArray<ComposerImageAttachment>;
-  readonly resolvedTheme: "light" | "dark";
-  readonly onCopySnapshot: (imageId: string) => Promise<void>;
-  readonly onSaveImageEdit: (imageId: string, file: File) => Promise<EditedImage | null>;
-  readonly onExpandImage: (preview: ExpandedImagePreview) => void;
-  readonly onShowMore: () => void;
-}) {
-  const gt = useGT();
-  const counts = getRestingComposerImagePreviewCounts(images.length);
-  const visibleImages = images.slice(0, counts.visibleCount);
-  return (
-    <div data-chat-composer-resting-images="true" className="flex shrink-0 items-center gap-1 ps-1">
-      {visibleImages.map((image) => (
-        <button
-          key={image.id}
-          type="button"
-          className="relative size-7 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-border/70 bg-muted/60"
-          aria-label={gt`Preview ${{ name: image.name }}`}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={() => {
-            const preview = buildExpandedImagePreview(
-              allImages,
-              image.id,
-              onCopySnapshot,
-              onSaveImageEdit,
-            );
-            if (preview) onExpandImage(preview);
-          }}
-        >
-          {image.previewUrl ? (
-            <ComposerImageThumbnail
-              file={image.file}
-              alt=""
-              className="size-full object-cover"
-              fallback={
-                isHeicImageFile({ name: image.name, type: image.mimeType }) ? (
-                  <AttachmentImage
-                    name={image.name}
-                    mimeType={image.mimeType}
-                    src={image.previewUrl}
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <PierreEntryIcon
-                    pathValue={image.name}
-                    kind="file"
-                    theme={resolvedTheme}
-                    className="m-auto size-3.5"
-                  />
-                )
-              }
-            />
-          ) : (
-            <PierreEntryIcon
-              pathValue={image.name}
-              kind="file"
-              theme={resolvedTheme}
-              className="m-auto size-3.5"
-            />
-          )}
-        </button>
-      ))}
-      {counts.overflowCount > 0 ? (
-        <button
-          type="button"
-          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border/70 bg-muted/60 font-medium text-secondary-label text-xs tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-          aria-label={gt`${plural(
-            { count: counts.overflowCount },
-            {
-              one: part`Show ${{ count: counts.overflowCount }} more image attachment`,
-              other: part`Show ${{ count: counts.overflowCount }} more image attachments`,
-            },
-          )}`}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={onShowMore}
-        >
-          +{counts.overflowCount}
-        </button>
-      ) : null}
-    </div>
   );
 }
 

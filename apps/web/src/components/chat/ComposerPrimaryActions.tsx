@@ -189,57 +189,6 @@ function StopGenerationButton({
   );
 }
 
-/** The collapsed mobile composer's Stop, shown in place of `children` while a turn can be stopped. */
-export function CollapsedComposerStopAction({
-  children,
-  canOperateThread,
-  canInterrupt,
-  runId,
-  hasSendableContent,
-  isEditingQueuedMessage,
-  onInterrupt,
-}: {
-  children: ReactNode;
-  canOperateThread: boolean;
-  canInterrupt: boolean;
-  runId: string | null;
-  hasSendableContent: boolean;
-  isEditingQueuedMessage: boolean;
-  onInterrupt: () => void;
-}) {
-  const [stopPhase, setStopPhase] = useStopPhase({ runId, canInterrupt, canOperateThread });
-  const guardLandedClick: MouseEventHandler = (event) => {
-    if (stopPhase === "landed") event.stopPropagation();
-  };
-  if (
-    !(canInterrupt || stopPhase === "pending" || stopPhase === "timedOut") ||
-    hasSendableContent ||
-    isEditingQueuedMessage
-  ) {
-    return (
-      <span className="contents" onClickCapture={guardLandedClick}>
-        {children}
-      </span>
-    );
-  }
-  return (
-    <span
-      data-chat-composer-transition-actions="true"
-      data-chat-composer-collapsed-controls="true"
-      className="flex shrink-0"
-    >
-      <StopGenerationButton
-        stopPhase={stopPhase}
-        canOperateThread={canOperateThread}
-        insidePendingAction={false}
-        preserveComposerFocusOnPointerDown
-        onStopRequested={() => setStopPhase("pending")}
-        onInterrupt={onInterrupt}
-      />
-    </span>
-  );
-}
-
 export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   children,
   compact,

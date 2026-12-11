@@ -52,7 +52,6 @@ function queuedEditInput(
     activePendingProgress: null,
     prompt: promptRef.current,
     composerMenuOpen: false,
-    isComposerCollapsedMobile: false,
     composerPreviewAnnotations: [],
     composerReviewComments: [],
     composerThreadContexts: [],
@@ -64,7 +63,6 @@ function queuedEditInput(
     setComposerCursor: vi.fn(),
     setComposerTrigger: vi.fn(),
     importContextRecords: () => new Map(),
-    expandMobileComposer: vi.fn(),
     ...(editingQueuedMessage ? { editingQueuedMessage } : {}),
   };
 }

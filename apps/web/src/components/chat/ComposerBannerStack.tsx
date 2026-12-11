@@ -180,7 +180,6 @@ function NoticeCard({
       variant={item.variant}
       detached={detached}
       density="comfortable"
-      data-chat-composer-collapsed-controls="true"
     >
       <ComposerBanner.Row layout="wrap-actions">
         <ComposerBanner.Icon className="h-(--composer-banner-icon-column) self-start">

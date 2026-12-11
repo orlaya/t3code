@@ -78,7 +78,7 @@ import {
 } from "react";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
-import { isInsideRestingComposerControlScope } from "./composerEventScope";
+import { isInsideComposerControlScope } from "./composerEventScope";
 import { isEditableFocused } from "../../lib/editableFocus";
 import { isSideChatCommandTarget, isSideChatShortcutTarget } from "./useChatShortcuts";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -109,7 +109,6 @@ export function useComposerStash(input: {
   readonly activePendingProgress: PendingUserInputProgress | null;
   readonly prompt: string;
   readonly composerMenuOpen: boolean;
-  readonly isComposerCollapsedMobile: boolean;
   readonly composerPreviewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
   readonly composerReviewComments: ReadonlyArray<ReviewCommentContext>;
   readonly composerThreadContexts: ReadonlyArray<ThreadContextRecord>;
@@ -125,7 +124,6 @@ export function useComposerStash(input: {
     sourceEnvironmentId: EnvironmentId | null,
     threadDraftTarget?: ChatComposerProps["composerDraftTarget"],
   ) => ReadonlyMap<string, string>;
-  readonly expandMobileComposer: () => void;
   /** Set while the composer edits a queued message: stashing moves that message to the stash. */
   readonly editingQueuedMessage?: {
     /** False when the queued message has attachments or context records the stash cannot hold. */
@@ -150,7 +148,6 @@ export function useComposerStash(input: {
     activePendingProgress,
     prompt,
     composerMenuOpen,
-    isComposerCollapsedMobile,
     composerPreviewAnnotations,
     composerReviewComments,
     composerThreadContexts,
@@ -162,7 +159,6 @@ export function useComposerStash(input: {
     setComposerCursor,
     setComposerTrigger,
     importContextRecords,
-    expandMobileComposer,
     editingQueuedMessage,
   } = input;
   const getComposerDraft = useComposerDraftStore((store) => store.getComposerDraft);
@@ -884,15 +880,7 @@ export function useComposerStash(input: {
   };
   const stashCurrentPromptStable = useStableCallback(stashCurrentPrompt);
 
-  const toggleStashMenu = () => {
-    if (isComposerCollapsedMobile) {
-      expandMobileComposer();
-      setOpenMenuAnchor({ prompt, composerMenuOpen });
-      return;
-    }
-    toggleOpen();
-  };
-  const toggleStashMenuStable = useStableCallback(toggleStashMenu);
+  const toggleStashMenuStable = useStableCallback(toggleOpen);
 
   const embedded = use(BackgroundThreadContext);
   const view = useOwnerWindow();
@@ -913,7 +901,7 @@ export function useComposerStash(input: {
       event.target instanceof Element &&
       isEditableFocused(event.target) &&
       event.target.closest('[data-testid="composer-editor"]') === null &&
-      !isInsideRestingComposerControlScope(event.target)
+      !isInsideComposerControlScope(event.target)
     ) {
       return;
     }
