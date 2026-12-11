@@ -183,12 +183,8 @@ function subscriptionUsageText(
     noLimits: resolve(msg("No subscription limits available.")),
     asOf: resolve(msg`As of ${{ time: "{time}" }}`),
     tapToConnect: resolve(msg`Tap to connect in ${{ app: "T3" }}`),
-    providerAccessibility: resolve(
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- placeholders the widget fills in
-      msg`${{ provider: "{provider}" }}. ${{ detail: "{detail}" }}.`,
-    ),
+    providerAccessibility: resolve(msg`${{ provider: "{provider}" }}. ${{ detail: "{detail}" }}.`),
     windowAccessibility: resolve(
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- placeholders the widget fills in
       msg`${{ provider: "{provider}" }}, ${{ window: "{window}" }}, ${{ remaining: "{remaining}" }} percent remaining. ${{ reset: "{reset}" }}. ${{ detail: "{detail}" }}.`,
     ),
     moreInApp: Object.fromEntries(

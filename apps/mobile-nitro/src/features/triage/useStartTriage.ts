@@ -25,7 +25,6 @@ function nitroClientMetadata(): AuthClientPresentationMetadata {
   const osMajorVersion = Number.parseInt(build.systemVersion.split(".")[0] ?? "", 10);
   const deviceModel = build.deviceName.trim();
   return {
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- product name
     label: "T3 Code Mobile",
     deviceType: "mobile",
     ...(Platform.OS === "ios"

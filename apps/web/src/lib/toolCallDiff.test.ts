@@ -78,6 +78,25 @@ describe("toolCallDiff", () => {
     }
   });
 
+  it("keeps a created file's recorded patch instead of reading it as raw contents", () => {
+    const rendered = getRenderablePatch(
+      toolCallDiff(
+        {
+          fileName: "/workspace/notes.md",
+          diffStr:
+            "--- /dev/null\n+++ /workspace/notes.md\n@@ -0,0 +1,2 @@\n+# Notes\n+- Gertrude\n",
+          changes: [{ operation: "add", path: "/workspace/notes.md" }],
+        },
+        "/workspace",
+      ).patch,
+    );
+    expect(rendered?.kind).toBe("files");
+    if (rendered?.kind !== "files") throw new Error("Expected a file diff");
+    expect(rendered.files).toHaveLength(1);
+    expect(resolveFileDiffPath(rendered.files[0]!)).toBe("notes.md");
+    expect(rendered.files[0]!.additionLines.join("")).toBe("# Notes\n- Gertrude\n");
+  });
+
   it("removes transport truncation markers before converting file contents", () => {
     const suffix = "\n… output truncated for transport";
     const diff = toolCallDiff({

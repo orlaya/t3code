@@ -2512,7 +2512,7 @@ export const layerQueryRunner: Layer.Layer<
           claudeConfigDirOf(path, hostEnvironment, homeDirectory);
         const fork: Effect.Effect<
           ForkSessionResult & { readonly headMessageId?: string },
-          unknown
+          ClaudeAgentSdkQueryRunnerError
         > = usesHostConfig
           ? Effect.tryPromise({
               try: () => forkClaudeSession(input.sessionId, input.options),
@@ -2521,10 +2521,10 @@ export const layerQueryRunner: Layer.Layer<
           : forkClaudeSessionInWorker(input).pipe(
               Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
               Effect.provideService(Path.Path, path),
+              Effect.mapError((cause) => queryRunnerError(cause, "forkSession")),
             );
-        const result = yield* fork.pipe(
-          Effect.mapError((cause) => queryRunnerError(cause, "forkSession")),
-        );
+
+        const result = yield* fork;
         yield* logProtocolEvent({
           direction: "incoming",
           stage: "decoded",
@@ -4874,11 +4874,21 @@ const decodeClaudeFileEditResult = Schema.decodeUnknownOption(
   }),
 );
 
+function claudeFileEditResult(output: ClaudeNativeToolOutput) {
+  return output.type === "structured_tool_use_result"
+    ? Option.getOrUndefined(decodeClaudeFileEditResult(output.value))
+    : undefined;
+}
+
+// Write reports `create` or `update`; Edit reports no type. Neither is a Claude word once mapped.
+function claudeFileChanges(output: ClaudeNativeToolOutput) {
+  const result = claudeFileEditResult(output);
+  if (result === undefined || result.filePath.trim() === "") return undefined;
+  return [{ operation: result.type === "create" ? "add" : "update", path: result.filePath }];
+}
+
 function claudeFileChangeText(output: ClaudeNativeToolOutput): string {
-  const result =
-    output.type === "structured_tool_use_result"
-      ? Option.getOrUndefined(decodeClaudeFileEditResult(output.value))
-      : undefined;
+  const result = claudeFileEditResult(output);
   if (result === undefined) return claudeNativeToolOutputText(output);
   const patch =
     result.structuredPatch.length === 0 && result.type === "create" && result.content !== undefined
@@ -8664,12 +8674,16 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   ...(outputText.length === 0 ? {} : { output: outputText }),
                 }
               : itemType === "file_change"
-                ? {
-                    ...itemBase,
-                    type: "file_change",
-                    fileName: fileNameFromClaudeTool(input.toolName, input.toolInput),
-                    ...(outputText.length === 0 ? {} : { diffStr: outputText }),
-                  }
+                ? (() => {
+                    const changes = claudeFileChanges(input.output);
+                    return {
+                      ...itemBase,
+                      type: "file_change" as const,
+                      fileName: fileNameFromClaudeTool(input.toolName, input.toolInput),
+                      ...(outputText.length === 0 ? {} : { diffStr: outputText }),
+                      ...(changes === undefined ? {} : { changes }),
+                    };
+                  })()
                 : itemType === "web_search"
                   ? {
                       ...itemBase,

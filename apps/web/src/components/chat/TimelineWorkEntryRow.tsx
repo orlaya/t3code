@@ -69,6 +69,7 @@ import { cn } from "~/lib/utils";
 import type { MessageResolver } from "~/i18n/messages";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { FetchedToolOutput, TurnItemDetailStatus, V2ItemInspector } from "./V2ItemInspector";
+import { FileChangeCard } from "./FileChangeCard";
 import { SubagentNotificationLink } from "./V2LifecycleRow";
 import {
   TimelineRowCtx,
@@ -346,13 +347,30 @@ type WorkEntryRowProps = {
 };
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
-  const item = props.workEntry.projectedItem?.item;
+  const { workEntry } = props;
+  const projectedItem = workEntry.projectedItem;
+  const item = projectedItem?.item;
+  const ctx = use(TimelineRowCtx);
+  // Edits sit between work groups with their diff; a failed one keeps its row to show the error.
+  if (
+    projectedItem &&
+    item?.type === "file_change" &&
+    item.status !== "failed" &&
+    use(WorkGroupViewCtx) === null
+  ) {
+    return (
+      <FileChangeCard
+        workEntry={{ ...workEntry, projectedItem }}
+        item={item}
+        workspaceRoot={props.workspaceRoot}
+      />
+    );
+  }
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
   if (item?.type !== "notification" || childThreadId === undefined) {
     return <WorkEntryLogRow {...props} />;
   }
-  const ctx = use(TimelineRowCtx);
   return (
     <SubagentNotificationLink
       parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}

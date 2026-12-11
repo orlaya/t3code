@@ -9,7 +9,7 @@ Upstream's own version of this file is [AGENTS.t3.md](AGENTS.t3.md). It's for re
 ## Ignore unless asked
 
 - Mobile (`apps/mobile`, `apps/mobile-nitro`), the marketing site, Windows and Linux. Don't break the typecheck, but don't build features for them.
-- Translations. Write plain English. Leave existing translation wrappers alone, and ignore `t3code/no-untranslated-copy` warnings.
+- Translations. Write plain English with no translation wrappers. Leave existing wrappers alone. The translation lint rule is off.
 - Other providers. Claude Code is my primary sub (Codex and Antigravity ares used occassionally so don't break those)
 - Upstream's process: PRs, changelogs, evals, scenarios, before/after screenshots, `docs/user`.
 - File length limits and `//!` module comments. This is mostly someone else's code.
@@ -44,6 +44,7 @@ More in [00_development.md](docs/operations/00_development.md).
 ## Verifying
 
 - Run `vp fmt`, `vp run typecheck` and `vp run lint`, plus any tests near what you changed: `vp test run <files>` from the package's folder.
+- No new lint warnings: anything your change adds counts as a failure. Existing warnings can stay. If a rule is genuinely no use here, turn it off in `vite.config.ts` rather than living with it.
 - If you only changed `.css` files, `vp fmt` is enough: typecheck and lint don't read CSS. Tailwind classes in `.tsx` still need lint.
 - Don't write UI tests.
 - Only add a test for logic that's easy to get wrong, or where a bug could lose or mix up data. Keep it small. No new tests is normal.

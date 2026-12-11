@@ -14128,9 +14128,17 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       );
       assert.deepEqual(
         fileChange?.type === "turn_item.updated" && fileChange.turnItem.type === "file_change"
-          ? { diffStr: fileChange.turnItem.diffStr }
+          ? { diffStr: fileChange.turnItem.diffStr, changes: fileChange.turnItem.changes }
           : undefined,
-        { diffStr: testCase.diffStr },
+        {
+          diffStr: testCase.diffStr,
+          changes: [
+            {
+              operation: testCase.toolName === "Write" ? "add" : "update",
+              path: testCase.toolInput.file_path,
+            },
+          ],
+        },
       );
     }).pipe(
       Effect.provide(

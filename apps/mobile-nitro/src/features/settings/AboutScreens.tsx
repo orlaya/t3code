@@ -57,18 +57,8 @@ export function AboutScreen() {
           title={m(msg("Version"))}
           detail={t3Platform().appVersion()}
         />
-        <GroupedRow
-          icon="atom"
-          title={m(msg("Renderer"))}
-          // oxlint-disable-next-line t3code/no-untranslated-copy -- framework name and version
-          detail="Nitro UI 0.4.0"
-        />
-        <GroupedRow
-          icon="cpu"
-          title={m(msg("JavaScript engine"))}
-          // oxlint-disable-next-line t3code/no-untranslated-copy -- engine name
-          detail="Hermes"
-        />
+        <GroupedRow icon="atom" title={m(msg("Renderer"))} detail="Nitro UI 0.4.0" />
+        <GroupedRow icon="cpu" title={m(msg("JavaScript engine"))} detail="Hermes" />
         <GroupedRow
           icon="internaldrive"
           title={m(msg("Client Storage"))}
