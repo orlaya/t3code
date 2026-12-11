@@ -608,8 +608,8 @@ export default defineConfig({
           ],
         },
       },
-      // Registered always so a disable comment for intentional English counts as used.
-      // `vp run i18n:untranslated` counts what it flags.
+      // A warning because this fork is English only. Turning it off would make every existing
+      // disable comment for it fail as unused.
       {
         files: [
           "apps/web/src/**",
@@ -625,7 +625,7 @@ export default defineConfig({
           "apps/mobile/src/features/development/**",
           "packages/client-runtime/src/rpc/**",
         ],
-        rules: { "t3code/no-untranslated-copy": "error" },
+        rules: { "t3code/no-untranslated-copy": "warn" },
       },
       {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.

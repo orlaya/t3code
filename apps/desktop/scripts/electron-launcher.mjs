@@ -4,6 +4,8 @@ import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
+import { APP_BUNDLE_ID as BASE_BUNDLE_ID, APP_NAME, appScheme } from "@t3tools/shared/appIdentity";
+import { BRAND_ASSET_PATHS } from "../../../scripts/lib/brand-assets.ts";
 import { ensureElectronRuntime } from "./ensure-electron-runtime.mjs";
 
 const isDevelopment = Boolean(process.env.VITE_DEV_SERVER_URL);
@@ -13,19 +15,17 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "T3 Code (Dev)" : "T3 Code (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? `${APP_NAME} (Dev)` : APP_NAME;
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
-  : "com.t3tools.t3code";
-const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
+  ? `${BASE_BUNDLE_ID}.dev.${devBundleIdSuffix || "local"}`
+  : BASE_BUNDLE_ID;
+const APP_PROTOCOL_SCHEMES = [appScheme(isDevelopment)];
 const LAUNCHER_VERSION = 20;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
-  "assets",
-  "dev",
-  "blueprint-macos-1024.png",
+  BRAND_ASSET_PATHS.developmentDesktopIconPng,
 );
-const productionMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "black-macos-1024.png");
+const productionMacIconPngPath = NodePath.join(repoRoot, BRAND_ASSET_PATHS.productionMacIconPng);
 // oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();
 

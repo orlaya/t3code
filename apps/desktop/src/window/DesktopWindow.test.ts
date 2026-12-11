@@ -869,9 +869,10 @@ describe("DesktopWindow", () => {
           return yield* Effect.die("will-navigate listener was not registered");
         }
         for (const [url, expectedPrevented] of [
-          ["t3code-dev://app/threads?id=1#latest", false],
-          ["t3code-dev://other/", true],
-          ["t3code://app/", true],
+          ["tweaks-v2-dev://app/threads?id=1#latest", false],
+          ["tweaks-v2-dev://other/", true],
+          ["tweaks-v2://app/", true],
+          ["t3code-dev://app/", true],
         ] as const) {
           const preventDefault = vi.fn();
           willNavigate({ preventDefault }, url);

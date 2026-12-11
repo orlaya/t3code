@@ -1,3 +1,4 @@
+import { isReadableLinkProtocol } from "./appIdentity.ts";
 import { DEFAULT_HOSTED_APP_URL } from "./connectAuth.ts";
 import { trimMessageText } from "./model.ts";
 import { parseUrl } from "./url.ts";
@@ -231,7 +232,6 @@ export function buildNewThreadLink(input: {
   return url.toString();
 }
 
-const APP_SCHEME = /^t3code(?:-[a-z]+)?:$/;
 const THREAD_PATH = /^\/([^/]+)\/([^/]+)\/?$/;
 
 export function promptLinkAppPath(
@@ -240,7 +240,7 @@ export function promptLinkAppPath(
 ): string | null {
   const url = parseUrl(value);
   if (!url) return null;
-  if (APP_SCHEME.test(url.protocol)) {
+  if (isReadableLinkProtocol(url.protocol)) {
     if (url.host === "new" && (url.pathname === "" || url.pathname === "/")) {
       return `/new${url.search}`;
     }

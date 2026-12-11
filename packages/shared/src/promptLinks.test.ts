@@ -149,6 +149,10 @@ describe("link round trips", () => {
   it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
     expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
     expect(promptLinkAppPath("t3code-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath("tweaks-v2://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("tweaks-v2-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath("tweaks-v2-evil://new?prompt=hi")).toBeNull();
+    expect(promptLinkAppPath("tweaks-v2://app/index.html")).toBeNull();
     expect(promptLinkAppPath("https://app.t3.codes/env-1/thread-1?prompt=go")).toBe(
       "/env-1/thread-1?prompt=go",
     );

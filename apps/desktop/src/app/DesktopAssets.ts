@@ -64,12 +64,12 @@ const resolveResourcePath = Effect.fn("desktop.assets.resolveResourcePath")(func
 const sourceTreeIconFileNames = {
   dev: {
     ico: "blueprint-windows.ico",
-    macPng: "blueprint-macos-1024.png",
+    macPng: "t3-tweaks-dev-mac.png",
     universalPng: "blueprint-universal-1024.png",
   },
   prod: {
     ico: "t3-black-windows.ico",
-    macPng: "black-macos-1024.png",
+    macPng: "t3-tweaks.png",
     universalPng: "black-universal-1024.png",
   },
 } as const;

@@ -12,11 +12,12 @@ const hostPlatform = process.platform;
 const { values } = NodeUtil.parseArgs({
   options: { output: { type: "string" }, arch: { type: "string", default: hostArch } },
 });
-// Packaging passes --output and must not ship without the helper; dev builds only lose the option.
-const required = values.output !== undefined;
 
 if (hostPlatform !== "darwin") {
-  if (required) throw new Error("The Apple Speech helper can only be built on macOS.");
+  // Only packaging passes --output.
+  if (values.output !== undefined) {
+    throw new Error("The Apple Speech helper can only be built on macOS.");
+  }
 } else {
   const targets = { arm64: ["arm64"], x64: ["x86_64"], universal: ["arm64", "x86_64"] }[
     values.arch
@@ -63,9 +64,8 @@ if (hostPlatform !== "darwin") {
         stdio: "inherit",
       });
       NodeFS.renameSync(temporary, output);
-    } catch (cause) {
-      if (required)
-        throw new Error("Building the Apple Speech helper requires Xcode 26 or later.", { cause });
+    } catch {
+      // Packaged builds skip it too, so the app can be built on a Mac that predates macOS 26.
       console.warn(
         "Skipping the Apple Speech helper (needs Xcode 26 or later); on-device Mac dictation is unavailable in this build.",
       );
