@@ -21,6 +21,7 @@ const THEME_ROLE_LABELS: Partial<Record<ThemeColorRole, string>> = {
   errorSurface: msg("Error background"),
   warningForeground: msg("Warning text"),
   warningSurface: msg("Warning background"),
+  successForeground: msg("Success text"),
   updateForeground: msg("Update text"),
   updateSurface: msg("Update background"),
 };

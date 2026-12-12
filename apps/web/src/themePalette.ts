@@ -834,12 +834,16 @@ const STANDARD_STATUS_COLORS = {
     errorForeground: "#c10007",
     warning: "#fe9a00",
     warningForeground: "#bb4d00",
+    success: "#00bc7d",
+    successForeground: "#007a55",
   },
   dark: {
     error: "#fb414a",
     errorForeground: "#ff6467",
     warning: "#fe9a00",
     warningForeground: "#ffb900",
+    success: "#00bc7d",
+    successForeground: "#00d492",
   },
 } as const;
 
@@ -850,6 +854,8 @@ function standardStatusColors(canvas: ThemeRgbColor): {
   warning: string;
   warningForeground: string;
   warningSurface: string;
+  success: string;
+  successForeground: string;
 } {
   const appearance: ThemeAppearance = themeRelativeLuminance(canvas) < 0.179 ? "dark" : "light";
   const standard = STANDARD_STATUS_COLORS[appearance];
@@ -873,6 +879,8 @@ function standardStatusColors(canvas: ThemeRgbColor): {
     warning: toCanonicalThemeColor(standard.warning)!,
     warningForeground: readableOn(standard.warningForeground, warningSurface),
     warningSurface: themeRgbToThemeColor(warningSurface),
+    success: toCanonicalThemeColor(standard.success)!,
+    successForeground: readableOn(standard.successForeground, surfaceOf(standard.success)),
   };
 }
 
@@ -1269,6 +1277,8 @@ export function updateThemeColorFamily(
         warningSurface: status.surface,
       };
     }
+    case "success":
+      return { ...colors, success: normalized, successForeground: statusColors().foreground };
     default:
       return { ...colors, [role]: normalized };
   }
@@ -1716,6 +1726,8 @@ const APP_THEME_VARIABLES: Readonly<Record<ThemeColorRole, string>> = {
   warning: "--app-theme-warning",
   warningForeground: "--app-theme-warning-foreground",
   warningSurface: "--app-theme-warning-surface",
+  success: "--app-theme-success",
+  successForeground: "--app-theme-success-foreground",
   update: "--app-theme-update",
   updateForeground: "--app-theme-update-foreground",
   updateSurface: "--app-theme-update-surface",

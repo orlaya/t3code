@@ -431,9 +431,9 @@ it.effect.skipIf(windowsHost)(
           ["--new-window", colonProject],
           [exactFile],
           [exactFile],
-          [exactFile],
-          [`${positionedFile}:5:3`],
-          [positionedFile],
+          ["--add", exactFile],
+          ["--add", `${positionedFile}:5:3`],
+          ["--add", positionedFile],
           [`${project}/exponent:1e3`],
           ["--line", "5", "--column", "2", exactFile],
         ],
@@ -945,7 +945,10 @@ it.effect.skipIf(windowsHost)("does not offer the OpenZFS zed daemon as Zed on L
     yield* fs.makeDirectory(path.dirname(zedEditor), { recursive: true });
     yield* fs.writeFileString(zedEditor, "#!/bin/sh\necho 'Zed 0.200.0'\n");
     yield* fs.chmod(zedEditor, 0o755);
-    assert.deepEqual(yield* resolveOn("linux"), Option.some({ command: zedEditor, baseArgs: [] }));
+    assert.deepEqual(
+      yield* resolveOn("linux"),
+      Option.some({ command: zedEditor, baseArgs: ["--add"] }),
+    );
 
     yield* fs.remove(zedEditor);
     const laterZed = path.join(laterBin, "zed");
@@ -955,7 +958,7 @@ it.effect.skipIf(windowsHost)("does not offer the OpenZFS zed daemon as Zed on L
     for (const platform of ["linux", "darwin"] as const) {
       assert.deepEqual(
         yield* resolveOn(platform),
-        Option.some({ command: laterZed, baseArgs: [] }),
+        Option.some({ command: laterZed, baseArgs: ["--add"] }),
       );
     }
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

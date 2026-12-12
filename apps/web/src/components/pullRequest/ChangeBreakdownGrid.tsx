@@ -59,7 +59,7 @@ function BreakdownRow({ label, additions, deletions }: DiffTotals & { label: str
       <span aria-hidden="true" className="text-right text-diff-addition-foreground">
         +{formatDiffCount(additions)}
       </span>
-      <span aria-hidden="true" className="text-right text-diff-deletion">
+      <span aria-hidden="true" className="text-right text-diff-deletion-foreground">
         -{formatDiffCount(deletions)}
       </span>
     </>

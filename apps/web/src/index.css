@@ -1497,6 +1497,8 @@ html[data-theme-id]:not([data-theme-id=""]) {
   --warning: var(--app-theme-warning);
   --warning-foreground: var(--app-theme-warning-foreground);
   --warning-surface: var(--app-theme-warning-surface);
+  --success: var(--app-theme-success);
+  --success-foreground: var(--app-theme-success-foreground);
   --update: var(--app-theme-update);
   --update-foreground: var(--app-theme-update-foreground);
   --border: var(--app-theme-border);
@@ -2533,11 +2535,21 @@ code {
   --app-scrollbar-thumb-hover: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
 }
 
+/* Every diff green and red, from Pierre's bars and line tints to the +/- counts and file trees,
+   comes from these two, which follow the theme's Success and Error colours. */
 :root {
   --diff-addition: var(--success);
   --diff-deletion: var(--destructive);
-  --diff-addition-foreground: light-dark(var(--color-emerald-700), var(--color-emerald-400));
-  --diff-deletion-foreground: light-dark(var(--color-red-700), var(--color-red-400));
+  --diff-addition-foreground: var(--success-foreground);
+  --diff-deletion-foreground: var(--destructive-foreground);
+  --diffs-addition-color-override: var(--diff-addition);
+  --diffs-deletion-color-override: var(--diff-deletion);
+  --trees-status-added-override: var(--diff-addition);
+  --trees-status-deleted-override: var(--diff-deletion);
+  --trees-status-untracked-override: var(--diff-addition);
+  --trees-git-added-color-override: var(--diff-addition);
+  --trees-git-deleted-color-override: var(--diff-deletion);
+  --trees-git-untracked-color-override: var(--diff-addition);
 }
 
 /* Chat width setting. Comfortable keeps the default --chat-content-max-width,
@@ -2565,14 +2577,6 @@ code {
   --diff-deletion: light-dark(var(--color-orange-600), var(--color-orange-400));
   --diff-addition-foreground: var(--diff-addition);
   --diff-deletion-foreground: var(--diff-deletion);
-  --diffs-addition-color-override: var(--diff-addition);
-  --diffs-deletion-color-override: var(--diff-deletion);
-  --trees-status-added-override: var(--diff-addition);
-  --trees-status-deleted-override: var(--diff-deletion);
-  --trees-status-untracked-override: var(--diff-addition);
-  --trees-git-added-color-override: var(--diff-addition);
-  --trees-git-deleted-color-override: var(--diff-deletion);
-  --trees-git-untracked-color-override: var(--diff-addition);
 }
 
 .diff-render-surface diffs-container {
@@ -2594,11 +2598,6 @@ code {
 /* The top inset clears the 32px sticky file header and its line counts. */
 .diff-render-surface:not(.file-preview-virtualizer) > [data-search-panel] {
   --diffs-search-panel-inset-top: 40px;
-}
-
-/* A headerless file preview stays on the code surface, as the editable file view does. */
-.diff-render-surface.file-preview-virtualizer {
-  --code-background: inherit;
 }
 
 /* Pierre's file renderer owns its own surface tokens. Keep the root of a file

@@ -458,10 +458,10 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
                   role="group"
                   aria-label={gt`${{ additions: item.additions ?? 0 }} additions, ${{ deletions: item.deletions ?? 0 }} deletions`}
                 >
-                  <span aria-hidden="true" className="text-diff-addition">
+                  <span aria-hidden="true" className="text-diff-addition-foreground">
                     +{formatDiffCount(item.additions ?? 0)}
                   </span>{" "}
-                  <span aria-hidden="true" className="text-diff-deletion">
+                  <span aria-hidden="true" className="text-diff-deletion-foreground">
                     -{formatDiffCount(item.deletions ?? 0)}
                   </span>
                 </span>

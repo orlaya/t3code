@@ -244,6 +244,12 @@ const THEME_EDITOR_ROLE_GROUPS: ReadonlyArray<{
         role: "warning",
         roles: ["warning", "warningForeground", "warningSurface"],
       },
+      {
+        id: "success",
+        label: msg("Success"),
+        role: "success",
+        roles: ["success", "successForeground"],
+      },
     ],
   },
 ];

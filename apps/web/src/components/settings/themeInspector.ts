@@ -52,6 +52,8 @@ const THEME_UTILITY_ROLES: Readonly<Partial<Record<string, ThemeColorRole>>> = {
   warning: "warning",
   "warning-foreground": "warningForeground",
   "warning-surface": "warningSurface",
+  success: "success",
+  "success-foreground": "successForeground",
   update: "update",
   "update-foreground": "updateForeground",
   "update-surface": "updateSurface",

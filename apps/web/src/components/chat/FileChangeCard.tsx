@@ -38,8 +38,8 @@ type FileChange = Extract<OrchestrationV2TurnItem, { type: "file_change" }>;
 const COLLAPSED_HEIGHT_PX = 350;
 
 const DIFF_STYLE = {
-  "--diffs-font-size": "11px",
-  "--diffs-line-height": "15px",
+  "--diffs-font-size": "12px",
+  "--diffs-line-height": "16px",
 } as CSSProperties;
 
 function verbFor(item: FileChange) {

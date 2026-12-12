@@ -28,7 +28,8 @@ export function shouldOpenMarkdownFileLinkInEditor(
   event: Pick<MouseEvent, "metaKey" | "ctrlKey">,
   platform?: string,
 ): boolean {
-  return isTerminalLinkActivation(event, platform);
+  // Plain click goes to the editor; Cmd-click (Ctrl elsewhere) opens the in-app viewer.
+  return !isTerminalLinkActivation(event, platform);
 }
 
 export function rewriteMarkdownFileUriHref(href: string | undefined): string | null {

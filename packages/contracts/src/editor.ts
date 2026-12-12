@@ -51,6 +51,8 @@ export const EDITORS = [
     id: "zed",
     label: "Zed",
     commands: ["zed", "zeditor"],
+    // Open into the existing Zed window instead of spawning a new one per file.
+    baseArgs: ["--add"],
     launchStyle: "direct-path",
     remoteScheme: "zed",
   },

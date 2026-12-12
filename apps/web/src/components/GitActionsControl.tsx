@@ -2026,11 +2026,11 @@ function CheckoutGitActionsControl({
                                       </span>
                                     ) : (
                                       <>
-                                        <span className="text-diff-addition">
+                                        <span className="text-diff-addition-foreground">
                                           +{formatDiffCount(file.insertions)}
                                         </span>
                                         <span className="text-muted-foreground"> / </span>
-                                        <span className="text-diff-deletion">
+                                        <span className="text-diff-deletion-foreground">
                                           -{formatDiffCount(file.deletions)}
                                         </span>
                                       </>
@@ -2048,14 +2048,14 @@ function CheckoutGitActionsControl({
                       aria-label={gt`${{ additions: selectedInsertions }} additions, ${{ deletions: selectedDeletions }} deletions`}
                       className="flex justify-end font-mono"
                     >
-                      <span aria-hidden="true" className="text-diff-addition">
+                      <span aria-hidden="true" className="text-diff-addition-foreground">
                         +{formatDiffCount(selectedInsertions)}
                       </span>
                       <span aria-hidden="true" className="text-muted-foreground">
                         {" "}
                         /{" "}
                       </span>
-                      <span aria-hidden="true" className="text-diff-deletion">
+                      <span aria-hidden="true" className="text-diff-deletion-foreground">
                         -{formatDiffCount(selectedDeletions)}
                       </span>
                     </div>

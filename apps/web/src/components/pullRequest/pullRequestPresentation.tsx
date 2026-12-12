@@ -577,7 +577,7 @@ export function PullRequestDiffStat({
       <span aria-hidden="true" className="text-diff-addition-foreground">
         +{formatDiffCount(additions)}
       </span>
-      <span aria-hidden="true" className="text-diff-deletion">
+      <span aria-hidden="true" className="text-diff-deletion-foreground">
         -{formatDiffCount(deletions)}
       </span>
     </span>
