@@ -5,19 +5,17 @@ import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
 import { use, useState } from "react";
 import { T3Wordmark } from "../T3Wordmark";
 import {
-  BotIcon,
-  BrainIcon,
   CheckIcon,
   CircleAlertIcon,
-  EyeIcon,
   GlobeIcon,
   ListTodoIcon,
   MessageCircleIcon,
+  PenLineIcon,
   SearchIcon,
   SmartphoneIcon,
-  SquarePenIcon,
   TerminalIcon,
   HammerIcon,
+  LoaderIcon,
   WrenchIcon,
   Code2Icon,
   XIcon,
@@ -25,26 +23,43 @@ import {
 } from "lucide-react";
 import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { TimelineRowCtx } from "./timelineRowContext";
 
 export const failedToolIconClassName = "text-destructive/60";
 
+/** One size for every work log icon; the value lives in index.css. */
+export const workLogIconSizeClassName = "size-(--work-log-icon-size)";
+
+// Stands in for a tool's icon until it has a result. Slow, and paused while off screen.
+export function RunningToolIcon() {
+  return (
+    <LoaderIcon
+      aria-hidden
+      ref={observeVisibleAnimation}
+      className={cn(
+        "block shrink-0 stroke-2 motion-safe:visible-animate-spin motion-safe:[animation-duration:4s]!",
+        workLogIconSizeClassName,
+      )}
+    />
+  );
+}
+
 export type WorkEntryIconName =
-  | "bot"
-  | "brain"
+  | "asterism"
   | "browser"
   | "check"
   | "list-todo"
   | "circle-alert"
+  | "text-align-justify-start"
   | "computer"
   | "code"
   | "device"
-  | "eye"
   | "globe"
   | "hammer"
   | "message-circle"
+  | "pen-line"
   | "search"
-  | "square-pen"
   | "terminal"
   | "pull-request"
   | "t3-code"
@@ -68,6 +83,52 @@ function BrowserAppIcon({ className }: { className: string }) {
       <circle cx="7.4" cy="7.2" r="0.75" fill="currentColor" stroke="none" />
       <path d="M11.2 7.2h4.3" />
       <path d="m12.4 11.4 7.5 2.6-3.4 1.6-1.5 3.6z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+// Lucide's asterism, newer than the installed lucide-react.
+function AsterismIcon({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M12 2v8" />
+      <path d="m14.5 15 7 4" />
+      <path d="m14.5 19 7-4" />
+      <path d="M18 13v8" />
+      <path d="m2.5 15 7 4" />
+      <path d="m2.5 19 7-4" />
+      <path d="M6 13v8" />
+      <path d="m8.5 4 7 4" />
+      <path d="m8.5 8 7-4" />
+    </svg>
+  );
+}
+
+// Lucide's text-align-justify-start, newer than the installed lucide-react.
+function TextAlignJustifyStartIcon({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M3 5h18" />
+      <path d="M3 12h18" />
+      <path d="M3 19h10" />
     </svg>
   );
 }
@@ -119,7 +180,7 @@ export function ToolActivityIconView(props: {
     <NativeAppToolActivityIcon
       app={props.icon.app}
       fallbackName={props.fallbackName}
-      className={cn(props.className, "size-5")}
+      className={props.className}
       muted={props.muted}
     />
   );
@@ -230,10 +291,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
   switch (name) {
     case "pull-request":
       return <PullRequestGlyph.pullRequest className={className} aria-hidden />;
-    case "bot":
-      return <BotIcon className={className} aria-hidden />;
-    case "brain":
-      return <BrainIcon className={className} aria-hidden />;
+    case "asterism":
+      return <AsterismIcon className={className} />;
     case "browser":
     case "computer":
       return <BrowserAppIcon className={className} />;
@@ -249,8 +308,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
       return <ListTodoIcon className={className} aria-hidden />;
     case "circle-alert":
       return <CircleAlertIcon className={className} aria-hidden />;
-    case "eye":
-      return <EyeIcon className={className} aria-hidden />;
+    case "text-align-justify-start":
+      return <TextAlignJustifyStartIcon className={className} />;
     case "globe":
       return <GlobeIcon className={className} aria-hidden />;
     case "hammer":
@@ -259,8 +318,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
       return <SearchIcon className={className} aria-hidden />;
     case "message-circle":
       return <MessageCircleIcon className={className} aria-hidden />;
-    case "square-pen":
-      return <SquarePenIcon className={className} aria-hidden />;
+    case "pen-line":
+      return <PenLineIcon className={className} aria-hidden />;
     case "terminal":
       return <TerminalIcon className={className} aria-hidden />;
     case "wrench":

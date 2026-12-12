@@ -97,6 +97,14 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 :root {
   --app-scrollbar-width: 6px;
+  /* Every work log glyph and picture icon, so they stay one size. */
+  --work-log-icon-size: 0.875rem;
+  /* A work log card's side padding, and the card's border plus that padding: rows that sit
+     outside a card, like file edits, use the edge so their icons line up with the cards'. */
+  --work-log-card-inset: 0.5rem;
+  --work-log-card-edge: calc(var(--work-log-card-inset) + 1px);
+  /* Where a row's label starts: the icon plus the row's gap-1.5, for detail lined up under it. */
+  --work-log-label-inset: calc(var(--work-log-icon-size) + 0.375rem);
   --appearance-contrast-base: 100%;
   --appearance-contrast-boost: 0%;
   --appearance-contrast-border-boost: 0%;
@@ -203,6 +211,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --text-4xs--line-height: 1;
   --text-5xs: 0.4375rem;
   --text-5xs--line-height: 1;
+  /* 13px, a step under the chat's text-sm so tool rows and thoughts sit back. */
+  --text-work-log: 0.8rem;
+  --text-work-log--line-height: 1.625;
   /* Motion. drawer is the decelerating curve for surfaces that slide or pop in
      (composer context, pills). */
   --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
@@ -639,12 +650,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 @keyframes live-tool-shine {
   from {
     background-position:
-      -4.5rem 0,
+      calc(-1 * var(--shine-band, 4.5rem)) 0,
       0 0;
   }
   to {
     background-position:
-      calc(100% + 4.5rem) 0,
+      calc(100% + var(--shine-band, 4.5rem)) 0,
       0 0;
   }
 }
@@ -653,16 +664,34 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     color: transparent;
     background-image:
-      linear-gradient(to right, transparent, var(--contrast-foreground), transparent),
-      linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label));
+      linear-gradient(
+        to right,
+        transparent,
+        var(--shine-highlight, var(--contrast-foreground)) var(--shine-peak-start, 50%),
+        var(--shine-highlight, var(--contrast-foreground)) var(--shine-peak-end, 50%),
+        transparent
+      ),
+      linear-gradient(
+        var(--shine-base, var(--contrast-secondary-label)),
+        var(--shine-base, var(--contrast-secondary-label))
+      );
     background-size:
-      4.5rem 100%,
+      var(--shine-band, 4.5rem) 100%,
       100% 100%;
     background-repeat: no-repeat;
     background-clip: text;
     animation: live-tool-shine 2.2s steps(30) infinite;
     animation-play-state: var(--visible-animation-state, paused);
   }
+}
+
+/* A live thought's tag: a short band at full brightness over the tag's own muted colour,
+   so it reads clearly on a word this small. */
+@utility thinking-tag-shine {
+  --shine-band: 1.75rem;
+  --shine-base: color-mix(in srgb, var(--contrast-muted-foreground) 70%, transparent);
+  --shine-peak-start: 35%;
+  --shine-peak-end: 65%;
 }
 
 @utility visible-animate-spin {

@@ -19,6 +19,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { MiddleTruncate } from "../ui/middle-truncate";
+import { turnHeaderClassName } from "./TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { cn } from "~/lib/utils";
 import { useNowSecond } from "~/hooks/useNowSecond";
@@ -138,7 +139,7 @@ function SetupHeaderRow({ snapshot }: { snapshot: WorktreeSetupSnapshot }) {
       ? "text-warning-foreground"
       : "text-muted-foreground";
   return (
-    <div className="border-b border-border/60 pb-2 pt-1">
+    <div className={turnHeaderClassName}>
       <div
         className={cn(
           "flex h-6 min-w-0 items-baseline gap-2 px-1 text-sm leading-relaxed tabular-nums",

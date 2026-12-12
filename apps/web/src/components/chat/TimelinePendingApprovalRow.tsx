@@ -7,13 +7,18 @@ import {
 import { msg, T, useMessages, type Msg } from "gt-react";
 import { ShieldIcon } from "lucide-react";
 import { memo, use } from "react";
+import { cn } from "../../lib/utils";
 import { type PendingApproval } from "../../session-logic";
 import { InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ApprovalText } from "./ApprovalText";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
-import { ToolActivityIconView, type WorkEntryIconName } from "./TimelineToolActivityIcon";
+import {
+  ToolActivityIconView,
+  type WorkEntryIconName,
+  workLogIconSizeClassName,
+} from "./TimelineToolActivityIcon";
 import { TimelineRowCtx } from "./timelineRowContext";
 import { WorkLogRow } from "./WorkLog";
 
@@ -24,11 +29,15 @@ const APPROVAL_PRESENTATION = {
     detailLabel: msg({ context: "noun, shell command awaiting approval" })`Command`,
   },
   "file-change": {
-    icon: "square-pen",
+    icon: "pen-line",
     label: msg("File change approval"),
     detailLabel: msg("File change"),
   },
-  "file-read": { icon: "eye", label: msg("File read approval"), detailLabel: msg("File to read") },
+  "file-read": {
+    icon: "search",
+    label: msg("File read approval"),
+    detailLabel: msg("File to read"),
+  },
   permission: {
     icon: "wrench",
     label: msg("App permission approval"),
@@ -66,7 +75,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
         <ToolActivityIconView
           icon={undefined}
           fallbackName={pushHooks ? "terminal" : presentation.icon}
-          className="block size-4 shrink-0 stroke-2 text-icon-muted"
+          className={cn("block shrink-0 stroke-2 text-icon-muted", workLogIconSizeClassName)}
           muted
         />
       }
@@ -83,7 +92,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
         )
       }
     >
-      <div className="ms-7.5 flex min-w-0 flex-col gap-1 pb-1 text-xs">
+      <div className="ms-(--work-log-label-inset) flex min-w-0 flex-col gap-1 pb-1 text-xs">
         {pushHooks ? <PushHooksApprovalDetails pushHooks={pushHooks} /> : null}
         {approval.appName ? (
           <span className="text-muted-foreground wrap-anywhere">{approval.appName}</span>

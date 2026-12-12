@@ -21,10 +21,8 @@ export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryI
     case "watch-pr":
     case "unwatch-pr":
       return "pull-request";
-    case "read":
-      return "eye";
     case "edit":
-      return "square-pen";
+      return "pen-line";
     case "command":
       return "terminal";
     case "thread-create":
@@ -35,6 +33,7 @@ export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryI
       return "device";
     case "search":
       return "globe";
+    case "read":
     case "file-search":
     case "code-search":
       return "search";
@@ -43,9 +42,9 @@ export function toolGroupSummaryIconName(kind: ToolGroupSummaryKind): WorkEntryI
     case "dynamic-tool":
       return "hammer";
     case "reasoning":
-      return "brain";
+      return "text-align-justify-start";
     case "agent-tool":
-      return "bot";
+      return "asterism";
     case "tone-tool":
       return "zap";
     case "update":
@@ -66,7 +65,7 @@ export function workToneIcon(tone: TimelineWorkEntry["tone"]): {
   }
   if (tone === "thinking") {
     return {
-      iconName: "brain",
+      iconName: "text-align-justify-start",
       className: "text-icon-muted",
     };
   }
@@ -161,11 +160,11 @@ export function workEntryIconName(workEntry: TimelineWorkEntry): WorkEntryIconNa
     switch (source.kind) {
       case "subagent":
       case "delegated_task":
-        return "bot";
+        return "asterism";
       case "command":
         return "terminal";
       case "monitor":
-        return "eye";
+        return "search";
       case "background_task":
         return "zap";
       case "system":
@@ -200,7 +199,7 @@ export function workEntryIconName(workEntry: TimelineWorkEntry): WorkEntryIconNa
     case "dynamic_tool":
       return "wrench";
     case "subagent":
-      return "bot";
+      return "asterism";
   }
 
   return workToneIcon(workEntry.tone).iconName;

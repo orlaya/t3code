@@ -130,7 +130,11 @@ import {
   type TimelineRow,
 } from "./timelineRowContext";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
-import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+import {
+  TimelineRowTimestamp,
+  ActivityShimmerOverlay,
+  turnHeaderClassName,
+} from "./TimelineRowParts";
 import { WorkGroupSection, WorkingTimelineRow, ThinkingTimelineRow } from "./TimelineWorkGroupRows";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { UserMessageRow } from "./TimelineUserMessageRow";
@@ -156,6 +160,7 @@ import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from 
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
+import { useDiffWorkersWarm } from "../DiffWorkerPoolProvider";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -464,6 +469,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   topFadeEnabled = false,
   historyControls,
 }: MessagesTimelineProps) {
+  useDiffWorkersWarm(isWorking);
   const windowsHost =
     useAtomValue(serverEnvironment.configValueAtom(activeThreadEnvironmentId))?.environment.platform
       .os === "windows";
@@ -2043,7 +2049,7 @@ function WorkHistorySkeleton() {
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
   return (
-    <div className="group/timeline-row border-b border-border/60 pb-2 pt-1">
+    <div className={cn("group/timeline-row", turnHeaderClassName)}>
       <div className="flex h-6 min-w-0 items-baseline gap-2 px-1 text-sm leading-relaxed text-muted-foreground tabular-nums">
         <span className="shrink-0 whitespace-nowrap">{row.label}</span>
         <TimelineRowTimestamp

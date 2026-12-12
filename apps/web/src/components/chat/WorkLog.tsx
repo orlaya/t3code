@@ -7,7 +7,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { ChevronDownIcon } from "lucide-react";
+import { MinusIcon, PlusIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 const GroupedRows = createContext(false);
@@ -28,13 +28,18 @@ export function WorkLogCard({ heading, children }: { heading?: ReactNode; childr
   return (
     <section
       aria-label="Work log"
-      className="rounded-lg border border-border/45 bg-card/25 px-1 py-0.5"
+      className="rounded-lg border border-border/45 bg-card/25 px-(--work-log-card-inset) py-0.5"
     >
       {heading}
       <WorkLogList>{children}</WorkLogList>
     </section>
   );
 }
+
+// Plus and minus reach 2px further out than a chevron's ink, so they shift in to share its
+// right edge rather than its centre.
+const workLogCardToggleIconClassName =
+  "size-3 shrink-0 -translate-x-0.5 text-muted-foreground/70 group-hover/work-log-heading:text-foreground";
 
 export function WorkLogCardHeading({
   count,
@@ -58,14 +63,37 @@ export function WorkLogCardHeading({
       <span className="text-3xs uppercase tracking-widest text-muted-foreground/70">
         Work log ({count})
       </span>
-      <ChevronDownIcon
-        aria-hidden
-        className={cn(
-          "size-3.5 text-muted-foreground/70 group-hover/work-log-heading:text-foreground",
-          expanded && "rotate-180",
+      {/* Plus / minus rather than a chevron, so skimming never mistakes it for a row. */}
+      <WorkLogChevronSlot>
+        {expanded ? (
+          <MinusIcon aria-hidden className={workLogCardToggleIconClassName} />
+        ) : (
+          <PlusIcon aria-hidden className={workLogCardToggleIconClassName} />
         )}
-      />
+      </WorkLogChevronSlot>
     </button>
+  );
+}
+
+/**
+ * The right-hand chevron box for rows and the card heading, so their chevrons share a column.
+ * The glyph's own side padding makes it look inset, so the box pulls into the gutter to mirror
+ * the icons on the left.
+ */
+export function WorkLogChevronSlot({
+  className,
+  children,
+}: {
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn("-me-1 flex h-4 w-3 shrink-0 items-center justify-center", className)}
+      aria-hidden
+    >
+      {children}
+    </span>
   );
 }
 
@@ -94,15 +122,15 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
     <div
       {...lineProps}
       className={cn(
-        "flex min-h-6 min-w-0 gap-1.5 text-sm leading-relaxed select-none [&_*]:select-none",
+        "flex min-h-6 min-w-0 gap-1 text-work-log leading-relaxed select-none [&_*]:select-none",
         wrapLabel ? "items-start" : "items-center",
         lineProps.role === "button" && focusRingClassName,
       )}
     >
       <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
         {icon ? (
-          <span className="relative w-6 shrink-0 leading-0">
-            <span className="inline-block size-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
+          <span className="relative w-(--work-log-icon-size) shrink-0 leading-0">
+            <span className="inline-block h-6 w-full overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
               <span className="flex size-full items-center justify-center">{icon}</span>
             </span>
           </span>
@@ -214,7 +242,7 @@ export function WorkLogDetails({
       className={cn(
         "cursor-auto",
         kind === "text"
-          ? "ms-7 flex max-h-96 flex-col gap-3 overflow-auto px-0.5 py-1 select-text"
+          ? "ms-(--work-log-label-inset) flex max-h-96 flex-col gap-3 overflow-auto px-0.5 py-1 select-text"
           : kind === "panel"
             ? "ms-1 mt-0.5 mb-1.5 pb-2"
             : kind === "compact-panel"

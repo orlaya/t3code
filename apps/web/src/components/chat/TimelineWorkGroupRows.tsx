@@ -30,11 +30,12 @@ import {
   type TimelineRow,
 } from "./timelineRowContext";
 import { ProviderStartingIcon } from "./ProviderStartingIcon";
-import { ActivityShimmerOverlay } from "./TimelineRowParts";
+import { ActivityShimmerOverlay, turnHeaderClassName } from "./TimelineRowParts";
 import {
   failedToolIconClassName,
   type WorkEntryIconName,
   ToolActivityIconView,
+  workLogIconSizeClassName,
 } from "./TimelineToolActivityIcon";
 import { SimpleWorkEntryRow } from "./TimelineWorkEntryRow";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
@@ -188,7 +189,7 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
     <T>Working...</T>
   );
   return (
-    <div className="border-b border-border/60 pb-2 pt-1">
+    <div className={turnHeaderClassName}>
       <div className="flex h-6 min-w-0 items-baseline gap-2 px-1 text-sm leading-relaxed text-muted-foreground tabular-nums">
         <span
           ref={shimmer ? observeVisibleAnimation : undefined}
@@ -285,7 +286,7 @@ function LiveThinkingLine({ label }: { label: string | undefined }) {
         label ??
         liveAnswerPreview
       }
-      iconName="brain"
+      iconName="text-align-justify-start"
       iconNode={
         providerStarting === null ? undefined : (
           <ProviderStartingIcon
@@ -324,7 +325,7 @@ function LiveActivityRow({
   return (
     <div
       ref={animated ? observeVisibleAnimation : undefined}
-      className="relative min-h-6 w-fit max-w-full min-w-0 overflow-hidden rounded-md text-sm leading-relaxed"
+      className="relative min-h-6 w-fit max-w-full min-w-0 overflow-hidden rounded-md text-work-log leading-relaxed"
     >
       <LiveActivityContent
         label={label}
@@ -378,7 +379,8 @@ function LiveActivityContent({
         iconName ? (
           <span
             className={cn(
-              "flex size-4 items-center justify-center",
+              "flex items-center justify-center",
+              workLogIconSizeClassName,
               failed
                 ? failedToolIconClassName
                 : highlighted
@@ -389,14 +391,17 @@ function LiveActivityContent({
             aria-label={announceFailure ? gt`Tool call failed` : undefined}
           >
             {failed ? (
-              <XIcon aria-hidden className="block size-4 shrink-0 stroke-2" />
+              <XIcon
+                aria-hidden
+                className={cn("block shrink-0 stroke-2", workLogIconSizeClassName)}
+              />
             ) : iconNode ? (
               <span className={cn("flex", !highlighted && "opacity-70")}>{iconNode}</span>
             ) : (
               <ToolActivityIconView
                 icon={toolIcon}
                 fallbackName={iconName}
-                className="block size-4 shrink-0 stroke-2"
+                className={cn("block shrink-0 stroke-2", workLogIconSizeClassName)}
                 muted={!highlighted}
               />
             )}

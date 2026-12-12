@@ -3,10 +3,11 @@ import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { joinPath } from "@t3tools/shared/fileLinks";
 import { workspaceRelativeFilePath } from "@t3tools/shared/path";
-import { FileDiff } from "@pierre/diffs/react";
+import { FileDiff, WorkerPoolContext } from "@pierre/diffs/react";
 import { useSyncLayout } from "@legendapp/list/react";
 import { useMessages } from "gt-react";
 import { use, useRef, useState, type CSSProperties } from "react";
+import { cn } from "../../lib/utils";
 
 import { useOpenInPreferredEditor } from "../../editorPreferences";
 import { useRenderedAppearance } from "../../hooks/useTheme";
@@ -16,12 +17,20 @@ import { PREFERRED_HIGHLIGHTER } from "../../lib/syntaxHighlighting";
 import { toolCallDiff } from "../../lib/toolCallDiff";
 import { useTurnItemDetail } from "../../state/queries";
 import { serverEnvironment } from "../../state/server";
-import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
+import { useDiffWorkerPool, useDiffWorkerPoolReady } from "../DiffWorkerPoolProvider";
 import { DIFF_VIEW_UNSAFE_CSS } from "../diffs/StyledDiffCodeView";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
-import { ToolActivityIconView } from "./TimelineToolActivityIcon";
+import {
+  RunningToolIcon,
+  ToolActivityIconView,
+  workLogIconSizeClassName,
+} from "./TimelineToolActivityIcon";
 import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
-import { TimelineRowCtx, type TimelineWorkEntry } from "./timelineRowContext";
+import {
+  TimelineRowActivityCtx,
+  TimelineRowCtx,
+  type TimelineWorkEntry,
+} from "./timelineRowContext";
 import { WorkLogRow } from "./WorkLog";
 
 type FileChange = Extract<OrchestrationV2TurnItem, { type: "file_change" }>;
@@ -52,6 +61,7 @@ export function FileChangeCard({
   workspaceRoot: string | undefined;
 }) {
   const ctx = use(TimelineRowCtx);
+  const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
   const environmentId = ctx.activeThreadEnvironmentId;
   const messages = useMessages();
   const appearance = useRenderedAppearance();
@@ -85,6 +95,16 @@ export function FileChangeCard({
         )
       : null;
   const files = renderable?.kind === "files" ? renderable.files : [];
+  const workerPool = useDiffWorkerPool();
+  const workersReady = useDiffWorkerPoolReady(workerPool);
+  const showDiff = files.length > 0 && workersReady;
+  // Waiting on the provider, the detail fetch or the diff workers all look the same: the icon
+  // spins and nothing shows under it until the whole diff can.
+  const providerRunning =
+    isWorking && workEntry.runId === latestRunId && workEntry.toolLifecycleStatus === "inProgress";
+  const loading =
+    providerRunning ||
+    (item.status === "completed" && (detail.isPending || (files.length > 0 && !workersReady)));
 
   // The diff is always capped from first paint, so highlighting landing late never jumps the
   // list; measuring only decides whether the cap actually hides anything.
@@ -109,103 +129,116 @@ export function FileChangeCard({
     void openInEditor(line ? `${target}:${line}` : target);
   };
 
+  // Inset like a work log card so the icon lines up with theirs; the diff pulls back out to full width.
   return (
-    <WorkLogRow
-      data-work-entry-id={workEntry.id}
-      data-v2-item-type="file_change"
-      onClick={() => {
-        // A click on a diff line already opened the editor at that line.
-        if (lineClickedRef.current) {
-          lineClickedRef.current = false;
-          return;
-        }
-        open(absolutePath, firstLine);
-      }}
-      toggle={{
-        role: "button",
-        tabIndex: 0,
-        onKeyDown: (event) => {
-          if (event.key === "Enter") open(absolutePath, firstLine);
-        },
-      }}
-      icon={
-        <span className="flex size-4 items-center justify-center text-icon-muted">
-          <ToolActivityIconView
-            icon={workEntry.toolIcon ?? workEntry.toolSource?.icon}
-            fallbackName={workEntryIconName(workEntry)}
-            className="block size-4 shrink-0 stroke-2"
-            muted
-          />
-        </span>
-      }
-      label={
-        <span className="text-secondary-label">
-          {verbFor(item)} {displayPath}
-          {extraFiles > 0 ? ` +${extraFiles} more` : ""}
-        </span>
-      }
-      trailing={
-        <TimelineRowTimestamp
-          createdAt={workEntry.createdAt}
-          timestampFormat={ctx.timestampFormat}
-        />
-      }
-    >
-      {files.length > 0 ? (
-        <div className="ms-1 mt-0.5 mb-1.5 overflow-hidden rounded-md border border-border/60">
-          <div
-            className="relative overflow-hidden"
-            style={showAll ? undefined : { maxHeight: COLLAPSED_HEIGHT_PX }}
+    <div className="px-(--work-log-card-edge)">
+      <WorkLogRow
+        data-work-entry-id={workEntry.id}
+        data-v2-item-type="file_change"
+        onClick={() => {
+          // A click on a diff line already opened the editor at that line.
+          if (lineClickedRef.current) {
+            lineClickedRef.current = false;
+            return;
+          }
+          open(absolutePath, firstLine);
+        }}
+        toggle={{
+          role: "button",
+          tabIndex: 0,
+          onKeyDown: (event) => {
+            if (event.key === "Enter") open(absolutePath, firstLine);
+          },
+        }}
+        icon={
+          <span
+            className={cn(
+              "flex items-center justify-center text-icon-muted",
+              workLogIconSizeClassName,
+            )}
           >
-            <div ref={measureContent}>
-              <DiffWorkerPoolProvider>
-                {files.map((file) => (
-                  <FileDiff
-                    key={resolveFileDiffPath(file)}
-                    fileDiff={file}
-                    style={DIFF_STYLE}
-                    options={{
-                      diffStyle: "unified",
-                      disableFileHeader: files.length === 1,
-                      hunkSeparators: "simple",
-                      lineDiffType: "none",
-                      overflow: "wrap",
-                      theme: themeName,
-                      themeType: appearance,
-                      preferredHighlighter: PREFERRED_HIGHLIGHTER,
-                      unsafeCSS: DIFF_VIEW_UNSAFE_CSS,
-                      onLineClick: ({ lineNumber }) => {
-                        lineClickedRef.current = true;
-                        // Diff headers are workspace-relative by now; one file keeps the row's path.
-                        open(
-                          files.length === 1 ? absolutePath : absolute(resolveFileDiffPath(file)),
-                          lineNumber,
-                        );
-                      },
-                    }}
-                  />
-                ))}
-              </DiffWorkerPoolProvider>
+            {loading ? (
+              <RunningToolIcon />
+            ) : (
+              <ToolActivityIconView
+                icon={workEntry.toolIcon ?? workEntry.toolSource?.icon}
+                fallbackName={workEntryIconName(workEntry)}
+                className={cn("block shrink-0 stroke-2", workLogIconSizeClassName)}
+                muted
+              />
+            )}
+          </span>
+        }
+        label={
+          <span className="text-secondary-label">
+            {verbFor(item)} {displayPath}
+            {extraFiles > 0 ? ` +${extraFiles} more` : ""}
+          </span>
+        }
+        trailing={
+          <TimelineRowTimestamp
+            createdAt={workEntry.createdAt}
+            timestampFormat={ctx.timestampFormat}
+            className="hidden"
+          />
+        }
+      >
+        {showDiff ? (
+          <div className="-mx-(--work-log-card-edge) mt-0.5 mb-1.5 overflow-hidden rounded-md border border-border/60">
+            <div
+              className="relative overflow-hidden"
+              style={showAll ? undefined : { maxHeight: COLLAPSED_HEIGHT_PX }}
+            >
+              <div ref={measureContent}>
+                <WorkerPoolContext value={workerPool}>
+                  {files.map((file) => (
+                    <FileDiff
+                      key={resolveFileDiffPath(file)}
+                      fileDiff={file}
+                      style={DIFF_STYLE}
+                      options={{
+                        diffStyle: "unified",
+                        disableFileHeader: files.length === 1,
+                        hunkSeparators: "simple",
+                        lineDiffType: "none",
+                        overflow: "wrap",
+                        theme: themeName,
+                        themeType: appearance,
+                        preferredHighlighter: PREFERRED_HIGHLIGHTER,
+                        unsafeCSS: DIFF_VIEW_UNSAFE_CSS,
+                        onLineClick: ({ lineNumber }) => {
+                          lineClickedRef.current = true;
+                          // Diff headers are workspace-relative by now; one file keeps the row's path.
+                          open(
+                            files.length === 1 ? absolutePath : absolute(resolveFileDiffPath(file)),
+                            lineNumber,
+                          );
+                        },
+                      }}
+                    />
+                  ))}
+                </WorkerPoolContext>
+              </div>
+              {overflows && !showAll ? (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-background to-transparent" />
+              ) : null}
             </div>
-            {overflows && !showAll ? (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-background to-transparent" />
+            {overflows ? (
+              <button
+                type="button"
+                className="w-full border-t border-border/60 py-1.5 text-3xs uppercase tracking-widest text-muted-foreground/70 hover:text-foreground"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setShowAll((value) => !value);
+                  syncLayout();
+                }}
+              >
+                {showAll ? "Show less" : "Show more"}
+              </button>
             ) : null}
           </div>
-          {overflows ? (
-            <button
-              type="button"
-              className="w-full border-t border-border/60 py-1.5 text-3xs uppercase tracking-widest text-muted-foreground/70 hover:text-foreground"
-              onClick={(event) => {
-                event.stopPropagation();
-                setShowAll((value) => !value);
-                syncLayout();
-              }}
-            >
-              {showAll ? "Show less" : "Show more"}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </WorkLogRow>
+        ) : null}
+      </WorkLogRow>
+    </div>
   );
 }

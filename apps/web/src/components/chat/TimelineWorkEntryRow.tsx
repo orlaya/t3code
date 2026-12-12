@@ -1,5 +1,5 @@
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
-import { WorkLogDetails, WorkLogRow } from "./WorkLog";
+import { WorkLogChevronSlot, WorkLogDetails, WorkLogRow } from "./WorkLog";
 import {
   getQuestionAnswerPreview,
   getQuestionAnswerText,
@@ -30,7 +30,15 @@ import {
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  memo,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   workEntryDisplayIndicatesToolFailure,
   workEntrySignalsSevereFailure,
@@ -74,7 +82,12 @@ import {
   type TimelineWorkEntry,
 } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
-import { failedToolIconClassName, ToolActivityIconView } from "./TimelineToolActivityIcon";
+import {
+  failedToolIconClassName,
+  RunningToolIcon,
+  ToolActivityIconView,
+  workLogIconSizeClassName,
+} from "./TimelineToolActivityIcon";
 import {
   workToneIcon,
   workEntryRawCommand,
@@ -263,14 +276,60 @@ const toolCallExpandedBodyClassName =
 
 const stopRowToggle = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
-function ReasoningTraceEntry({
-  entry,
-  isStreaming,
+// Thoughts aren't tools, so instead of an icon they lead with a small "Thinking" tag. A live
+// thought shines the tag where a tool would spin its icon.
+function ThinkingTag({ live }: { live: boolean }) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 text-3xs tracking-wider text-muted-foreground/70 uppercase italic",
+        live && "live-tool-shine thinking-tag-shine",
+      )}
+    >
+      Thinking
+    </span>
+  );
+}
+
+// A closed thought is one truncated line, so the tag just sits beside it.
+function ThinkingTagged({
+  show,
+  live,
+  children,
 }: {
-  readonly entry: TimelineWorkEntry;
-  readonly isStreaming: boolean;
+  show: boolean;
+  live: boolean;
+  children: ReactNode;
 }) {
+  if (!show) return children;
+  return (
+    <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+      <ThinkingTag live={live} />
+      {children}
+    </div>
+  );
+}
+
+// Whether a pointer sits on an element's first line of text, below its top padding.
+function pointerOnFirstLine(event: { clientY: number; currentTarget: HTMLElement }) {
+  const element = event.currentTarget;
+  const style = getComputedStyle(element);
+  const firstLineBottom =
+    element.getBoundingClientRect().top +
+    Number.parseFloat(style.paddingTop) +
+    Number.parseFloat(style.lineHeight);
+  return event.clientY < firstLineBottom;
+}
+
+// Opened thoughts are the row's label, so the first line stays put. Like the closed row, that
+// first line toggles it; the rest is selectable text that never does.
+// Tighter leading than the row; the padding puts line one where the closed row centres it, and
+// gives the last line the same room below.
+function ReasoningTraceText({ entry }: { readonly entry: TimelineWorkEntry }) {
   const ctx = use(TimelineRowCtx);
+  const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
+  const isStreaming =
+    isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
   const projected = entry.projectedItem;
   const fetches =
     projected !== undefined &&
@@ -294,10 +353,28 @@ function ReasoningTraceEntry({
   const unavailable = fetches && fetchedReasoning === null && detail.data?.item === null;
   const error = fetches && fetchedReasoning === null && !unavailable ? detail.error : null;
   return (
-    <>
+    <div
+      className="min-w-0 flex-1 cursor-text py-0.75 leading-snug italic select-text! [&_*]:select-text! [&_em]:not-italic"
+      onClick={(event) => {
+        const selection = window.getSelection();
+        if (!pointerOnFirstLine(event) || (selection && !selection.isCollapsed)) {
+          event.stopPropagation();
+        }
+      }}
+      onPointerDown={stopRowToggle}
+      onPointerMove={(event) => {
+        event.currentTarget.style.cursor = pointerOnFirstLine(event) ? "pointer" : "";
+      }}
+    >
+      {/* Floated so wrapped lines and later paragraphs return to the left edge rather than
+          hanging after the tag. Same size and leading as the text keeps it on line one's baseline. */}
+      <span className="float-left me-1.5 text-work-log leading-snug">
+        <ThinkingTag live={isStreaming} />
+      </span>
       {text ? (
         <ChatMarkdown
-          className="text-foreground"
+          // Blocks sit closer than in replies so a thought reads as one piece, not separate rows.
+          className="text-work-log leading-snug text-secondary-label [&>*]:mb-0! [&>*+*]:mt-1.5!"
           text={text}
           cwd={ctx.markdownCwd}
           threadRef={ctx.threadRef ?? undefined}
@@ -313,20 +390,7 @@ function ReasoningTraceEntry({
       {pending || error || unavailable ? (
         <TurnItemDetailStatus pending={pending} error={error} unavailable={unavailable} />
       ) : null}
-    </>
-  );
-}
-
-export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<TimelineWorkEntry> }) {
-  const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
-  const isStreaming = (entry: TimelineWorkEntry) =>
-    isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
-  return (
-    <WorkLogDetails followLive={entries.some(isStreaming)}>
-      {entries.map((entry) => (
-        <ReasoningTraceEntry key={entry.id} entry={entry} isStreaming={isStreaming(entry)} />
-      ))}
-    </WorkLogDetails>
+    </div>
   );
 }
 
@@ -335,7 +399,7 @@ type WorkEntryRowProps = {
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
   groupAnchorKey?: string;
-  /** Still running in the live turn; the label shimmers. */
+  /** Still running in the live turn; the icon spins, or a thought's tag shines. */
   running?: boolean;
 };
 
@@ -462,7 +526,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     measure();
     return observeResize(label, measure);
   }, [labelOnly, expanded, previewText]);
-  const wrapLabel = expanded && labelOnly;
+  const wrapLabel = expanded && (labelOnly || isReasoning);
   const pendingApproval =
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
@@ -511,13 +575,11 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         wrapLabel
         icon={
           <CircleAlertIcon
-            className={cn("size-4", warning ? "text-warning" : "text-destructive")}
+            className={cn(workLogIconSizeClassName, warning ? "text-warning" : "text-destructive")}
           />
         }
         label={
-          <span
-            className={cn("text-sm font-medium", warning ? "text-warning" : "text-destructive")}
-          >
+          <span className={cn("font-medium", warning ? "text-warning" : "text-destructive")}>
             {label}
           </span>
         }
@@ -525,17 +587,17 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           <TimelineRowTimestamp
             createdAt={workEntry.createdAt}
             timestampFormat={timestampFormat}
-            alwaysVisible
+            className="hidden"
           />
         }
       >
         {!warning ? (
-          <p className="ms-7 whitespace-pre-wrap break-words py-1 text-sm leading-relaxed text-foreground/80">
+          <p className="ms-(--work-log-label-inset) whitespace-pre-wrap break-words py-1 text-work-log leading-relaxed text-foreground/80">
             {item.failure.message}
           </p>
         ) : null}
         {verificationUrl !== undefined ? (
-          <div className="ms-7 pb-1">
+          <div className="ms-(--work-log-label-inset) pb-1">
             <Button
               size="xs"
               variant="outline"
@@ -547,7 +609,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           </div>
         ) : null}
         {retryRunId !== null && onRetryWorkspacePreparation ? (
-          <div className="ms-7 pb-1">
+          <div className="ms-(--work-log-label-inset) pb-1">
             <Button
               type="button"
               size="xs"
@@ -666,7 +728,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             )
           : Boolean(viewedImage || workEntry.questionAnswer || inspectorHasDetail(item));
   const iconWrapperClass = cn(
-    "flex size-4 items-center justify-center",
+    "flex items-center justify-center",
+    workLogIconSizeClassName,
     showWarningIndicator
       ? "text-warning"
       : showFailedIndicator
@@ -714,89 +777,103 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       toggle={rowToggleProps}
       wrapLabel={wrapLabel}
       failed={showFailedIndicator}
+      // Thoughts lead with a "Thinking" tag instead; see ThinkingTag.
       icon={
-        <span
-          className={iconWrapperClass}
-          role={showFailedIndicator ? "img" : undefined}
-          aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
-        >
-          <ToolActivityIconView
-            icon={entryToolIcon}
-            fallbackName={entryIconName}
-            className="block size-4 shrink-0 stroke-2"
-            muted={!showFailedIndicator}
-          />
-        </span>
+        isReasoning ? undefined : (
+          <span
+            className={iconWrapperClass}
+            role={showFailedIndicator ? "img" : undefined}
+            aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
+          >
+            {running ? (
+              <RunningToolIcon />
+            ) : (
+              <ToolActivityIconView
+                icon={entryToolIcon}
+                fallbackName={entryIconName}
+                className={cn("block shrink-0 stroke-2", workLogIconSizeClassName)}
+                muted={!showFailedIndicator}
+              />
+            )}
+          </span>
+        )
       }
       label={
-        <div className="min-w-0 flex-1 overflow-hidden">
-          <p className="flex min-w-0 w-full items-baseline gap-1.5 text-sm leading-relaxed">
-            <span
-              ref={labelRef}
-              onClick={
-                wrapLabel
-                  ? (event) => {
-                      const selection = window.getSelection();
-                      if (
-                        selection &&
-                        !selection.isCollapsed &&
-                        event.currentTarget.contains(selection.anchorNode)
-                      ) {
-                        event.stopPropagation();
-                      }
-                    }
-                  : undefined
-              }
-              className={cn(
-                answerPreview || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
-                wrapLabel ? "whitespace-pre-wrap select-text! wrap-anywhere" : "truncate",
-                headingClass,
-                running && "live-tool-shine",
-              )}
-            >
-              {isReasoning && !expanded ? (
-                <ChatMarkdown
-                  inline
-                  text={sliceThoughtPreviewSource(workEntry.detail ?? previewText)}
-                  cwd={ctx.markdownCwd}
-                  parseRawHtml={false}
-                  extensions={
-                    workEntry.toolLifecycleStatus === "inProgress"
-                      ? thoughtPreviewMarkdown(gt`Thinking`)
-                      : thoughtPreviewMarkdown(gt`Thought`)
+        <ThinkingTagged show={isReasoning && !expanded} live={running}>
+          {isReasoning && expanded ? (
+            <ReasoningTraceText entry={workEntry} />
+          ) : (
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <p className="flex min-w-0 w-full items-baseline gap-1.5 leading-relaxed">
+                <span
+                  ref={labelRef}
+                  onClick={
+                    wrapLabel
+                      ? (event) => {
+                          const selection = window.getSelection();
+                          if (
+                            selection &&
+                            !selection.isCollapsed &&
+                            event.currentTarget.contains(selection.anchorNode)
+                          ) {
+                            event.stopPropagation();
+                          }
+                        }
+                      : undefined
                   }
-                />
-              ) : threadLabel ? (
-                <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
-              ) : (
-                previewText
-              )}
-            </span>
-            {answerPreview ? (
-              <span
-                className={cn(
-                  "min-w-0 truncate",
-                  !expanded &&
-                    workEntry.questionAnswer &&
-                    hasQuestionAnswer(workEntry.questionAnswer)
-                    ? "text-foreground"
-                    : "text-muted-foreground",
-                )}
-              >
-                {answerPreview}
-              </span>
-            ) : null}
-            {mcpSignIn}
-          </p>
-        </div>
+                  className={cn(
+                    answerPreview || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
+                    wrapLabel ? "whitespace-pre-wrap select-text! wrap-anywhere" : "truncate",
+                    headingClass,
+                    isReasoning && "italic [&_em]:not-italic",
+                  )}
+                >
+                  {isReasoning && !expanded ? (
+                    <ChatMarkdown
+                      inline
+                      text={sliceThoughtPreviewSource(workEntry.detail ?? previewText)}
+                      cwd={ctx.markdownCwd}
+                      parseRawHtml={false}
+                      extensions={
+                        workEntry.toolLifecycleStatus === "inProgress"
+                          ? thoughtPreviewMarkdown(gt`Thinking`)
+                          : thoughtPreviewMarkdown(gt`Thought`)
+                      }
+                    />
+                  ) : threadLabel ? (
+                    <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
+                  ) : (
+                    previewText
+                  )}
+                </span>
+                {answerPreview ? (
+                  <span
+                    className={cn(
+                      "min-w-0 truncate",
+                      !expanded &&
+                        workEntry.questionAnswer &&
+                        hasQuestionAnswer(workEntry.questionAnswer)
+                        ? "text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {answerPreview}
+                  </span>
+                ) : null}
+                {mcpSignIn}
+              </p>
+            </div>
+          )}
+        </ThinkingTagged>
       }
       trailing={
         <>
-          {/* Notices skip the timestamp so hovering never moves Sign in. */}
+          {/* Hidden: the turn's end carries the time, and a hover timestamp rewraps the row. */}
           {item?.type !== "system_notice" ? (
             <TimelineRowTimestamp
               createdAt={workEntry.createdAt}
               timestampFormat={timestampFormat}
+              className="hidden"
             />
           ) : null}
           {notifiedSubagentThreadId ? (
@@ -807,20 +884,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             />
           ) : null}
           {canExpandProjectedItem ? (
-            <span
-              className={cn(
-                "flex size-4 shrink-0 items-center justify-center",
-                wrapLabel && "mt-1",
-              )}
-              aria-hidden
-            >
+            <WorkLogChevronSlot className={wrapLabel ? "mt-1" : undefined}>
               <ChevronRightIcon
                 className={cn(
                   "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200",
                   expanded && "rotate-90",
                 )}
               />
-            </span>
+            </WorkLogChevronSlot>
           ) : null}
         </>
       }
@@ -844,7 +915,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           questions={userInputRequestQuestions(workEntry.structuredPayload)}
         />
       ) : null}
-      {expanded && isReasoning ? <ReasoningTraceContent entries={[workEntry]} /> : null}
       {expanded &&
       !isReasoning &&
       !labelOnly &&
@@ -900,7 +970,7 @@ function QuestionAnswerHistory({
   }));
   const urls = useAssetUrls(activeThreadEnvironmentId, resources);
   return (
-    <div className="ms-7 mt-2 space-y-2" onClick={stopRowToggle}>
+    <div className="ms-(--work-log-label-inset) mt-2 space-y-2" onClick={stopRowToggle}>
       {[
         ...new Set([
           ...Object.keys(answer.questionTextById ?? {}),

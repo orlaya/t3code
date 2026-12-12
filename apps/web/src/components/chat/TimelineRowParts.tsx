@@ -7,6 +7,12 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export const MESSAGE_HEADING_LEVEL = 3;
 
+// The Working / Worked for / worktree setup header. They share one box so a turn ending moves
+// nothing. The rule is drawn inside the box, sitting close under the label with room below,
+// since a margin would fall outside the virtualized row's measured height.
+export const turnHeaderClassName =
+  "relative pt-1 pb-3 after:absolute after:inset-x-0 after:bottom-2 after:h-px after:bg-border/60";
+
 export function MessageAuthorHeading({ children }: { children: string }) {
   return <h3 className="sr-only select-none">{children}</h3>;
 }

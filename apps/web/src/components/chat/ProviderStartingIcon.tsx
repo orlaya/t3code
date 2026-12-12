@@ -11,6 +11,7 @@ import { Atom } from "effect/reactivity";
 import { brandProviderInstanceEntries, deriveProviderInstanceEntries } from "~/providerInstances";
 import { serverEnvironment } from "~/state/server";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { workLogIconSizeClassName } from "./TimelineToolActivityIcon";
 
 interface ProviderStartingPresentation {
   readonly displayName: string;
@@ -61,7 +62,7 @@ export function ProviderStartingIcon(props: {
       acpRegistryAgentId={presentation?.acpRegistryAgentId}
       acpRegistryIconUrl={presentation?.acpRegistryIconUrl}
       className="z-auto"
-      iconClassName="size-4"
+      iconClassName={workLogIconSizeClassName}
     />
   );
 }

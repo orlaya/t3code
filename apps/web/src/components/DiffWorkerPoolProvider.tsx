@@ -157,6 +157,18 @@ export function useDiffWorkerPool() {
   );
 }
 
+// Holds the pool open and started while the agent works, so an edit card mid-turn never
+// waits on workers spinning up. Once the turn ends the usual idle timeout applies.
+export function useDiffWorkersWarm(active: boolean) {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps an external worker pool alive for the turn
+  useEffect(() => {
+    if (!active) return;
+    const release = subscribeSharedWorkerPool(() => {});
+    void sharedWorkerPool?.pool.initialize().catch(() => {});
+    return release;
+  }, [active]);
+}
+
 export function DiffWorkerPoolProvider({ children }: { children?: ReactNode }) {
   const workerPool = useDiffWorkerPool();
 
