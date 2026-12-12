@@ -364,6 +364,17 @@ function positiveReadLine(value: unknown): number | undefined {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
 }
 
+// Providers name a read's first line differently; undefined means it read from the top.
+export function fileReadStartLine(input: unknown): number | undefined {
+  if (!isRecord(input)) return undefined;
+  return (
+    positiveReadLine(input.offset) ??
+    positiveReadLine(input.startLine) ??
+    positiveReadLine(input.start_line) ??
+    positiveReadLine(input.line)
+  );
+}
+
 function splitFileReadLines(text: string, expectedCount?: number) {
   const lines = text.split(/\r?\n/, MAX_FILE_READ_LINES + 2);
   if (lines.at(-1) === "" && lines.length !== expectedCount) lines.pop();
@@ -403,12 +414,7 @@ export function fileReadExcerpt(item: OrchestrationV2TurnItem): FileReadExcerpt 
   const input = isRecord(item.input) ? item.input : undefined;
   const paths = collectToolFilePaths({ input: item.input });
   const path = paths.length === 1 ? paths[0] : undefined;
-  const start =
-    positiveReadLine(input?.offset) ??
-    positiveReadLine(input?.startLine) ??
-    positiveReadLine(input?.start_line) ??
-    positiveReadLine(input?.line) ??
-    1;
+  const start = fileReadStartLine(item.input) ?? 1;
   const bounded =
     start > 1 ||
     [input?.limit, input?.endLine, input?.end_line, input?.line_count].some(

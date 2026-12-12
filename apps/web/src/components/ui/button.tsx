@@ -123,6 +123,8 @@ const inlineButtonVariants = cva(
         default: "text-foreground",
         muted: "text-muted-foreground hover:text-foreground",
         destructive: "text-destructive/80 hover:text-destructive",
+        // Part of a sentence or label: keeps the surrounding text's look and lets it truncate.
+        inherit: "inline font-normal text-inherit",
         picker:
           "gap-1 text-foreground decoration-from-font underline-offset-4 data-popup-open:underline",
       },

@@ -432,38 +432,56 @@ export const DIFF_SURFACE_THEME_UNSAFE_CSS = `
   );
   --diffs-bg-buffer-override: color-mix(in srgb, var(--code-background) 90%, var(--code-foreground));
 
+  /* Dark-mode knobs. Shade: how much black goes into the red and green of a changed line.
+     Line and gutter: how much of that shaded colour tints a changed line and its number.
+     Highlight shade: the same for the changed words, so they can differ from their line.
+     Highlight: how strongly that colour paints the changed words on top of the line. */
+  --diff-dark-addition-shade: 30%;
+  --diff-dark-deletion-shade: 45%;
+  --diff-dark-line: 100%;
+  --diff-dark-gutter: 100%;
+  --diff-dark-addition-highlight-shade: 15%;
+  --diff-dark-deletion-highlight-shade: 15%;
+  --diff-dark-addition-highlight: 30%;
+  --diff-dark-deletion-highlight: 35%;
+  --diff-addition-shaded: color-mix(in oklch, var(--diff-addition), black var(--diff-dark-addition-shade));
+  --diff-deletion-shaded: color-mix(in oklch, var(--diff-deletion), black var(--diff-dark-deletion-shade));
+  --diff-addition-highlight: color-mix(in oklch, var(--diff-addition), black var(--diff-dark-addition-highlight-shade));
+  --diff-deletion-highlight: color-mix(in oklch, var(--diff-deletion), black var(--diff-dark-deletion-highlight-shade));
+
+  /* Tints mix in oklch: srgb drags a bright red or green through grey and they come out brown. */
   --diffs-bg-addition-override: light-dark(
-    color-mix(in srgb, var(--code-background) calc(50% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-addition)),
-    color-mix(in srgb, var(--code-background) calc(70% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-addition))
+    color-mix(in oklch, var(--code-background) calc(50% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-addition)),
+    color-mix(in oklch, var(--code-background), var(--diff-addition-shaded) calc(var(--diff-dark-line) + var(--appearance-contrast-boost, 0%) / 4))
   );
   --diffs-bg-addition-number-override: light-dark(
-    color-mix(in srgb, var(--code-background) calc(35% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-addition)),
-    color-mix(in srgb, var(--code-background) calc(60% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-addition))
+    color-mix(in oklch, var(--code-background) calc(35% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-addition)),
+    color-mix(in oklch, var(--code-background), var(--diff-addition-shaded) calc(var(--diff-dark-gutter) + var(--appearance-contrast-boost, 0%) / 4))
   );
-  --diffs-bg-addition-hover-override: color-mix(in srgb, var(--code-background) 85%, var(--diff-addition));
+  --diffs-bg-addition-hover-override: color-mix(in oklch, var(--code-background) 85%, var(--diff-addition));
   /* Pierre resolves emphasis on the host, before the diff's overrides can inherit. */
   /* Light emphasis stays above t3-light's readable syntax luminance floor. */
   --diffs-bg-addition-emphasis: light-dark(
     rgb(from var(--diffs-addition-base) r g b / 15%),
-    rgb(from var(--diffs-addition-base) r g b / calc(20% + var(--appearance-contrast-boost, 0%) / 4))
+    rgb(from var(--diff-addition-highlight) r g b / calc(var(--diff-dark-addition-highlight) + var(--appearance-contrast-boost, 0%) / 4))
   );
 
   --diffs-bg-deletion-override: light-dark(
-    color-mix(in srgb, var(--code-background) calc(50% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-deletion)),
-    color-mix(in srgb, var(--code-background) calc(70% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-deletion))
+    color-mix(in oklch, var(--code-background) calc(50% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-deletion)),
+    color-mix(in oklch, var(--code-background), var(--diff-deletion-shaded) calc(var(--diff-dark-line) + var(--appearance-contrast-boost, 0%) / 4))
   );
   --diffs-bg-deletion-number-override: light-dark(
-    color-mix(in srgb, var(--code-background) calc(35% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-deletion)),
-    color-mix(in srgb, var(--code-background) calc(60% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-deletion))
+    color-mix(in oklch, var(--code-background) calc(35% - var(--appearance-contrast-boost, 0%) / 4), var(--diff-deletion)),
+    color-mix(in oklch, var(--code-background), var(--diff-deletion-shaded) calc(var(--diff-dark-gutter) + var(--appearance-contrast-boost, 0%) / 4))
   );
   --diffs-bg-deletion-hover-override: color-mix(
-    in srgb,
+    in oklch,
     var(--code-background) 85%,
     var(--diff-deletion)
   );
   --diffs-bg-deletion-emphasis: light-dark(
     rgb(from var(--diffs-deletion-base) r g b / 15%),
-    rgb(from var(--diffs-deletion-base) r g b / calc(20% + var(--appearance-contrast-boost, 0%) / 4))
+    rgb(from var(--diff-deletion-highlight) r g b / calc(var(--diff-dark-deletion-highlight) + var(--appearance-contrast-boost, 0%) / 4))
   );
 
   background-color: var(--diffs-bg) !important;

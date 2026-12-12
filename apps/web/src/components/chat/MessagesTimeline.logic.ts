@@ -41,7 +41,9 @@ import {
   liveThoughtLine,
   workEntryHiddenByToolCallVisibility,
   workEntryIsFoldableTrailingActivity,
+  workEntryToolInput,
 } from "@t3tools/client-runtime/work-log/presentation";
+import { fileReadStartLine } from "@t3tools/client-runtime/work-log/item-detail";
 import {
   deriveRevertTurnCountByUserMessageId,
   isStreamingMessageTextUpdate,
@@ -217,16 +219,13 @@ export function workEntryDisplayLabel(
   return `${heading.charAt(0).toUpperCase()}${heading.slice(1)}`;
 }
 
-export function workEntryReadOutput(
-  entry: Pick<
-    WorkLogEntry,
-    "changedFiles" | "detail" | "viewedImagePath" | "structuredPayload" | "toolData"
-  >,
+function workEntryReadAbsolutePaths(
+  entry: WorkLogEntry,
   workspaceRoot: string | undefined,
-): string | null {
-  const paths = [
+): string[] {
+  return [
     ...new Set(
-      workEntryReadRawPaths(entry as WorkLogEntry)
+      workEntryReadRawPaths(entry)
         .map((path) => {
           const trimmed = path.trim().replaceAll("\\", "/");
           if (!workspaceRoot || isHostPath(trimmed)) {
@@ -239,10 +238,34 @@ export function workEntryReadOutput(
         .filter((path) => path.length > 0),
     ),
   ];
+}
+
+export function workEntryReadOutput(
+  entry: Pick<
+    WorkLogEntry,
+    "changedFiles" | "detail" | "viewedImagePath" | "structuredPayload" | "toolData"
+  >,
+  workspaceRoot: string | undefined,
+): string | null {
+  const paths = workEntryReadAbsolutePaths(entry as WorkLogEntry, workspaceRoot);
   if (paths.length > 0) {
     return paths.join("\n");
   }
   return null;
+}
+
+// A read of one file, as the editor link on its row: the path as the label shows it, and where to
+// open it. Multi-file and image reads keep their plain label.
+export function workEntryReadLink(entry: WorkLogEntry, workspaceRoot: string | undefined) {
+  if (toolGroupAction(entry) !== "read" || entry.viewedImagePath) return null;
+  const raw = workEntryReadRawPaths(entry);
+  const absolute = workEntryReadAbsolutePaths(entry, workspaceRoot);
+  if (raw.length !== 1 || absolute.length !== 1) return null;
+  const line = fileReadStartLine(workEntryToolInput(entry));
+  return {
+    displayPath: formatWorkspaceRelativePath(raw[0]!, workspaceRoot),
+    target: line ? `${absolute[0]}:${line}` : absolute[0]!,
+  };
 }
 
 /** Components pass `useMessages()` so the label follows a language switch. */
@@ -678,6 +701,10 @@ export interface StableMessagesTimelineRowsState {
   result: MessagesTimelineRow[];
 }
 
+function isFailedEdit(entry: WorkLogEntry): boolean {
+  return entry.itemType === "file_change" && entry.toolLifecycleStatus === "failed";
+}
+
 function workGroupId(timelineEntryId: string): string {
   return `work-group:${timelineEntryId}`;
 }
@@ -699,7 +726,7 @@ function workGroupRow(
     id,
     createdAt,
     groupedEntries,
-    card: !(groupedEntries.length === 1 && groupedEntries[0]?.itemType === "file_change"),
+    card: !groupedEntries.every((entry) => entry.itemType === "file_change"),
     ...(expandedWorkGroupIds?.has(id) ? { showAll: true } : {}),
     ...(displayLabel === undefined ? {} : { displayLabel }),
   };
@@ -2170,6 +2197,23 @@ export function deriveMessagesTimelineRows(
             collapsedSupersededEntryIds.has(nextEntry.id) ||
             foldsByAnchorEntryId.has(nextEntry.id) ||
             supersededFoldsByAnchorEntryId.has(nextEntry.id) ||
+            (nextEntry.entry.runId ?? null) !== (timelineEntry.entry.runId ?? null) ||
+            nextEntry.attempt?.id !== timelineEntry.attempt?.id
+          ) {
+            break;
+          }
+          groupedEntries.push(nextEntry.entry);
+          cursor += 1;
+        }
+      } else if (isFailedEdit(timelineEntry.entry)) {
+        // Failed edits have no diff to show, so a run of them shares one row and one red box.
+        while (cursor < timelineEntries.length) {
+          const nextEntry = timelineEntries[cursor];
+          if (
+            !nextEntry ||
+            nextEntry.kind !== "work" ||
+            !isFailedEdit(nextEntry.entry) ||
+            standaloneTrailingWorkEntryIds.has(nextEntry.id) ||
             (nextEntry.entry.runId ?? null) !== (timelineEntry.entry.runId ?? null) ||
             nextEntry.attempt?.id !== timelineEntry.attempt?.id
           ) {

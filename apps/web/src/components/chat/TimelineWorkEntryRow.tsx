@@ -67,7 +67,12 @@ import { orchestrationEnvironment } from "../../state/orchestration";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useEnvironmentQuerySelector } from "../../state/query";
 import { useTurnItemDetail } from "../../state/queries";
-import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
+import {
+  workEntryDisplayLabel,
+  workEntryReadLink,
+  workEntryReadOutput,
+} from "./MessagesTimeline.logic";
+import { useOpenFileInEditor } from "./useOpenFileInEditor";
 import { cn } from "~/lib/utils";
 import type { MessageResolver } from "~/i18n/messages";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
@@ -408,13 +413,8 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   const projectedItem = workEntry.projectedItem;
   const item = projectedItem?.item;
   const ctx = use(TimelineRowCtx);
-  // Edits sit between work groups with their diff; a failed one keeps its row to show the error.
-  if (
-    projectedItem &&
-    item?.type === "file_change" &&
-    item.status !== "failed" &&
-    use(WorkGroupViewCtx) === null
-  ) {
+  // Edits sit between work groups with their diff; a failed one is the same row without it.
+  if (projectedItem && item?.type === "file_change" && use(WorkGroupViewCtx) === null) {
     return (
       <FileChangeCard
         workEntry={{ ...workEntry, projectedItem }}
@@ -667,6 +667,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? claudeSkillInvocation(payload.toolName, payload.input)
       : undefined;
   const fileRead = toolGroupAction(workEntry) === "read";
+  const readLink = fileRead ? workEntryReadLink(workEntry, workspaceRoot) : null;
   const plainOutput = fileRead
     ? workEntryReadOutput(workEntry, workspaceRoot)
     : skill
@@ -842,6 +843,16 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                     />
                   ) : threadLabel ? (
                     <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
+                  ) : readLink && previewText.endsWith(readLink.displayPath) ? (
+                    <>
+                      {previewText.slice(0, -readLink.displayPath.length)}
+                      <ReadPathLink
+                        environmentId={ctx.activeThreadEnvironmentId}
+                        workspaceRoot={workspaceRoot}
+                        displayPath={readLink.displayPath}
+                        target={readLink.target}
+                      />
+                    </>
                   ) : (
                     previewText
                   )}
@@ -1020,6 +1031,37 @@ function QuestionAnswerHistory({
         );
       })}
     </div>
+  );
+}
+
+// The path in a read's label opens the file where the read began; the rest of the row still expands.
+function ReadPathLink(props: {
+  readonly environmentId: EnvironmentId;
+  readonly workspaceRoot: string | undefined;
+  readonly displayPath: string;
+  readonly target: string;
+}) {
+  const openInEditor = useOpenFileInEditor(props.environmentId, props.workspaceRoot);
+  return (
+    // A <button> is always one unbreakable box, so the label's ellipsis would swallow it whole.
+    <InlineButton
+      render={<span role="button" tabIndex={0} />}
+      tone="inherit"
+      title={props.target}
+      onClick={(event) => {
+        event.stopPropagation();
+        openInEditor(props.target);
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openInEditor(props.target);
+        }
+      }}
+    >
+      {props.displayPath}
+    </InlineButton>
   );
 }
 

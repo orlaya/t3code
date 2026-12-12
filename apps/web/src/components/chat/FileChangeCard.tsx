@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { joinPath } from "@t3tools/shared/fileLinks";
@@ -9,18 +8,17 @@ import { useMessages } from "gt-react";
 import { use, useRef, useState, type CSSProperties } from "react";
 import { cn } from "../../lib/utils";
 
-import { useOpenInPreferredEditor } from "../../editorPreferences";
 import { useRenderedAppearance } from "../../hooks/useTheme";
 import { getRenderablePatch, resolveFileDiffPath, useDiffThemeName } from "../../lib/diffRendering";
 import { observeResize } from "../../lib/observeResize";
 import { PREFERRED_HIGHLIGHTER } from "../../lib/syntaxHighlighting";
 import { toolCallDiff } from "../../lib/toolCallDiff";
 import { useTurnItemDetail } from "../../state/queries";
-import { serverEnvironment } from "../../state/server";
 import { useDiffWorkerPool, useDiffWorkerPoolReady } from "../DiffWorkerPoolProvider";
 import { DIFF_VIEW_UNSAFE_CSS } from "../diffs/StyledDiffCodeView";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
 import {
+  failedToolIconClassName,
   RunningToolIcon,
   ToolActivityIconView,
   workLogIconSizeClassName,
@@ -31,6 +29,7 @@ import {
   TimelineRowCtx,
   type TimelineWorkEntry,
 } from "./timelineRowContext";
+import { useOpenFileInEditor } from "./useOpenFileInEditor";
 import { WorkLogRow } from "./WorkLog";
 
 type FileChange = Extract<OrchestrationV2TurnItem, { type: "file_change" }>;
@@ -70,9 +69,7 @@ export function FileChangeCard({
   const [showAll, setShowAll] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const lineClickedRef = useRef(false);
-  const availableEditors =
-    useAtomValue(serverEnvironment.configValueAtom(environmentId))?.availableEditors ?? [];
-  const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors, workspaceRoot);
+  const openInEditor = useOpenFileInEditor(environmentId, workspaceRoot);
   const detail = useTurnItemDetail(
     item.status === "completed"
       ? {
@@ -122,16 +119,22 @@ export function FileChangeCard({
   const displayPath = workspaceRelativeFilePath(absolutePath, workspaceRoot) ?? path;
   const extraFiles = (item.changes?.length ?? 1) - 1;
   const firstLine = files[0]?.hunks[0]?.additionStart;
+  // Nothing was written, so there's no diff to fetch; the row still opens the file.
+  const failed = item.status === "failed";
 
-  const open = (target: string, line: number | undefined) => {
-    // Selecting text to copy shouldn't throw you into the editor.
-    if (window.getSelection()?.isCollapsed === false) return;
-    void openInEditor(line ? `${target}:${line}` : target);
-  };
+  const open = (target: string, line: number | undefined) =>
+    openInEditor(line ? `${target}:${line}` : target);
 
   // Inset like a work log card so the icon lines up with theirs; the diff pulls back out to full width.
   return (
-    <div className="px-(--work-log-card-edge)">
+    // A failure tints the whole card-width box, not the inset row, so it lines up like a card.
+    // Failed edits in a row share a timeline row; squaring their inner corners joins the boxes.
+    <div
+      className={cn(
+        "px-(--work-log-card-edge)",
+        failed && "rounded-lg bg-destructive/8 not-first:rounded-t-none not-last:rounded-b-none",
+      )}
+    >
       <WorkLogRow
         data-work-entry-id={workEntry.id}
         data-v2-item-type="file_change"
@@ -153,18 +156,21 @@ export function FileChangeCard({
         icon={
           <span
             className={cn(
-              "flex items-center justify-center text-icon-muted",
+              "flex items-center justify-center",
+              failed ? failedToolIconClassName : "text-icon-muted",
               workLogIconSizeClassName,
             )}
+            role={failed ? "img" : undefined}
+            aria-label={failed ? "Edit failed" : undefined}
           >
             {loading ? (
               <RunningToolIcon />
             ) : (
               <ToolActivityIconView
-                icon={workEntry.toolIcon ?? workEntry.toolSource?.icon}
-                fallbackName={workEntryIconName(workEntry)}
+                icon={failed ? undefined : (workEntry.toolIcon ?? workEntry.toolSource?.icon)}
+                fallbackName={failed ? "x" : workEntryIconName(workEntry)}
                 className={cn("block shrink-0 stroke-2", workLogIconSizeClassName)}
-                muted
+                muted={!failed}
               />
             )}
           </span>
@@ -200,7 +206,8 @@ export function FileChangeCard({
                         diffStyle: "unified",
                         disableFileHeader: files.length === 1,
                         hunkSeparators: "simple",
-                        lineDiffType: "none",
+                        // The worker pool highlights changed words with its own setting either way.
+                        lineDiffType: "word-alt",
                         overflow: "wrap",
                         theme: themeName,
                         themeType: appearance,
