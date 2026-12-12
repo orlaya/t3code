@@ -17,7 +17,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { ChevronDownIcon, GitBranchIcon } from "lucide-react";
+import { GitBranchIcon } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -990,9 +990,6 @@ export function BranchToolbarBranchSelector({
             // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
             aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
           >
-            {displayMode === "panel" ? null : (
-              <ChevronDownIcon className="size-3 shrink-0 group-data-[compact]/composer-context:hidden" />
-            )}
             <GitBranchIcon
               className={cn(
                 "size-3 shrink-0",

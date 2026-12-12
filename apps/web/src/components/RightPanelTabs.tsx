@@ -54,8 +54,6 @@ import {
   CircleDotIcon,
   Smartphone,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   FileDiff,
   Files,
   Globe2,
@@ -1297,11 +1295,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     endId: string;
   } | null>(null);
   const [addSurfaceMenuOpen, setAddSurfaceMenuOpen] = useState(false);
-  const [tabScrollState, setTabScrollState] = useState({
-    hasOverflow: false,
-    canScrollLeft: false,
-    canScrollRight: false,
-  });
+  const [tabsOverflow, setTabsOverflow] = useState(false);
   const anchorIndex = selection
     ? props.surfaces.findIndex((surface) => surface.id === selection.anchorId)
     : -1;
@@ -1330,32 +1324,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   }));
 
   const updateTabScrollState = (viewport: HTMLDivElement, availableWidth: number) => {
-    // The arrows take up space in the strip only while the tabs overflow.
-    const hasOverflow = viewport.scrollWidth - availableWidth > TAB_SCROLL_EDGE_TOLERANCE;
-    const canScrollLeft = hasOverflow && viewport.scrollLeft > TAB_SCROLL_EDGE_TOLERANCE;
-    const canScrollRight =
-      hasOverflow &&
-      viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - TAB_SCROLL_EDGE_TOLERANCE;
-    setTabScrollState((current) => {
-      if (
-        current.hasOverflow === hasOverflow &&
-        current.canScrollLeft === canScrollLeft &&
-        current.canScrollRight === canScrollRight
-      ) {
-        return current;
-      }
-      return { hasOverflow, canScrollLeft, canScrollRight };
-    });
-  };
-
-  const scrollTabs = (direction: -1 | 1) => {
-    const viewport = tabScrollViewport(tabListRef.current);
-    if (!viewport) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    viewport.scrollBy({
-      left: direction * Math.max(120, viewport.clientWidth * 0.75),
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
+    setTabsOverflow(viewport.scrollWidth - availableWidth > TAB_SCROLL_EDGE_TOLERANCE);
   };
 
   const addSurfaceActions = [
@@ -1649,10 +1618,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   // A newly active tab, or tabs that start overflowing, can sit outside the scrolled strip.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the active tab DOM node into view after it changes or the tab strip starts overflowing
   useEffect(() => {
-    if (!props.activeSurfaceId || !tabScrollState.hasOverflow) return;
+    if (!props.activeSurfaceId || !tabsOverflow) return;
     const activeTab = tabListRef.current?.querySelector<HTMLElement>("[data-active-tab='true']");
     activeTab?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [props.activeSurfaceId, tabScrollState.hasOverflow]);
+  }, [props.activeSurfaceId, tabsOverflow]);
 
   const attachTabStrip = (strip: HTMLDivElement | null) => {
     const list = strip?.querySelector<HTMLDivElement>("[data-right-panel-tab-list]");
@@ -1729,7 +1698,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       <div
         className={cn(
           "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-1 pl-2",
-          props.mode === "inline" && !props.layoutControls ? "pr-28" : "pr-3",
+          props.mode === "inline" && !props.layoutControls ? "pr-22" : "pr-3",
           ownsDesktopTitleBar && "drag-region",
           ownsDesktopTitleBar && "wco:pr-(--workspace-native-controls-inset)",
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
@@ -1742,9 +1711,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             hideScrollbars
             scrollFade
             className="min-w-0 flex-1"
-            data-drag-region-clipped-no-drag={
-              ownsDesktopTitleBar && tabScrollState.hasOverflow ? "" : undefined
-            }
+            data-drag-region-clipped-no-drag={ownsDesktopTitleBar && tabsOverflow ? "" : undefined}
             data-right-panel-tab-list
             onKeyDown={(event) => {
               if (!hasSelection || event.key !== "Escape" || event.defaultPrevented) return;
@@ -1886,54 +1853,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
               ) : null}
             </div>
           </ScrollArea>
-          {tabScrollState.hasOverflow ? (
-            <div
-              className="flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]"
-              role="group"
-              aria-label={gt`Scroll panel tabs`}
-            >
-              <SharedTooltipTrigger
-                render={
-                  <span className="inline-flex">
-                    <Button
-                      aria-label={gt`Scroll tabs left`}
-                      disabled={!tabScrollState.canScrollLeft}
-                      onClick={() => scrollTabs(-1)}
-                      size="icon-xs"
-                      variant="ghost"
-                    >
-                      <ChevronLeft />
-                    </Button>
-                  </span>
-                }
-                label={
-                  <>
-                    <T>Scroll tabs left</T>
-                  </>
-                }
-              />
-              <SharedTooltipTrigger
-                render={
-                  <span className="inline-flex">
-                    <Button
-                      aria-label={gt`Scroll tabs right`}
-                      disabled={!tabScrollState.canScrollRight}
-                      onClick={() => scrollTabs(1)}
-                      size="icon-xs"
-                      variant="ghost"
-                    >
-                      <ChevronRight />
-                    </Button>
-                  </span>
-                }
-                label={
-                  <>
-                    <T>Scroll tabs right</T>
-                  </>
-                }
-              />
-            </div>
-          ) : null}
         </div>
         {props.layoutControls}
         {ownsDesktopTitleBar && !props.layoutControls ? (
@@ -1942,7 +1861,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         {ownsDesktopTitleBar ? (
           <span
             aria-hidden
-            className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+            className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-22 [-webkit-app-region:no-drag]"
           />
         ) : null}
       </div>

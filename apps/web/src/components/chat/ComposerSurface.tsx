@@ -67,7 +67,8 @@ function ContextStrip({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="composer-context-strip"
       className={cn(
-        "group/composer-context surface-glass relative flex w-full items-center gap-2 overflow-x-clip px-2 pt-2 text-muted-foreground",
+        // Pulled out past the card so the end controls' own 7px padding leaves their text 4px in from its edge.
+        "group/composer-context surface-glass relative -mx-0.75 flex w-[calc(100%+0.375rem)] items-center gap-2 overflow-x-clip pt-1.5 text-muted-foreground",
         className,
       )}
       {...props}

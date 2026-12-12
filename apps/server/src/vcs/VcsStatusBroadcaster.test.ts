@@ -583,17 +583,20 @@ describe("VcsStatusBroadcaster", () => {
         ]);
         yield* Scope.close(secondScope, Exit.void);
         const callsAfterRelease = state.localStatusCalls;
+        const lastShown = state.currentLocalStatus;
         state.currentLocalStatus = {
           ...state.currentLocalStatus,
           workingTree: { files: [], insertions: 30, deletions: 5 },
         };
         yield* broadcaster.refreshBranchStatus({ cwd: "/repo" });
         assert.equal(state.localStatusCalls, callsAfterRelease);
+        // The recheck left the totals untrusted: reopening shows the last ones, then the reread.
         const reopened = yield* Stream.toPull(
           broadcaster.streamStatus({ cwd: "/repo", includeRemote: false }),
         );
         assert.deepEqual(yield* reopened, [
-          { _tag: "snapshot", local: state.currentLocalStatus, remote: null },
+          { _tag: "snapshot", local: lastShown, remote: null },
+          { _tag: "localUpdated", local: state.currentLocalStatus },
         ]);
         state.currentLocalStatus = {
           ...baseLocalStatus,
@@ -1685,9 +1688,10 @@ describe("VcsStatusBroadcaster", () => {
         yield* subscribe;
         yield* subscribe;
         assert.strictEqual(state.headPathCalls, 2);
-        // Nothing watched the index in between, so the first subscriber reads status again.
+        // Nothing watched the index in between, so the first subscriber reads status again,
+        // after one HEAD read to check its cached status is still for this branch.
         assert.strictEqual(state.localStatusCalls, localCalls + 1);
-        assert.strictEqual(branchReads, 0);
+        assert.strictEqual(branchReads, 1);
       }).pipe(Effect.provide(layerTestFor(state)), Effect.scoped);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
@@ -2055,3 +2059,37 @@ it.effect(
     }).pipe(Effect.provide(layerTestFor(state)));
   },
 );
+
+it.effect("a returning subscriber sees the last status while git reads it again", () => {
+  const state = newState();
+  return Effect.gen(function* () {
+    const b = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
+    yield* Stream.runHead(b.streamStatus({ cwd: "/repo", includeRemote: false }));
+    const lastShown = state.currentLocalStatus;
+    const gitAnswers = yield* Deferred.make<void>();
+    state.beforeLocalStatus = Deferred.await(gitAnswers);
+    state.currentLocalStatus = {
+      ...baseLocalStatus,
+      workingTree: { files: [], insertions: 9, deletions: 1 },
+    };
+    const reopened = yield* Stream.toPull(b.streamStatus({ cwd: "/repo", includeRemote: false }));
+    assert.deepEqual(yield* reopened, [{ _tag: "snapshot", local: lastShown, remote: null }]);
+    yield* Deferred.succeed(gitAnswers, undefined);
+    assert.deepEqual(yield* reopened, [{ _tag: "localUpdated", local: state.currentLocalStatus }]);
+  }).pipe(Effect.provide(layerTestFor(state)), Effect.scoped);
+});
+
+it.effect("a returning subscriber waits for git when HEAD moved while nobody watched", () => {
+  const state = newState();
+  return Effect.gen(function* () {
+    const b = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
+    yield* Stream.runHead(b.streamStatus({ cwd: "/repo", includeRemote: false }));
+    state.currentLocalStatus = { ...baseLocalStatus, refName: "switched-in-terminal" };
+    const reopened = yield* Stream.runHead(b.streamStatus({ cwd: "/repo", includeRemote: false }));
+    assert.deepEqual(Option.getOrThrow(reopened), {
+      _tag: "snapshot",
+      local: state.currentLocalStatus,
+      remote: null,
+    });
+  }).pipe(Effect.provide(layerTestFor(state)));
+});

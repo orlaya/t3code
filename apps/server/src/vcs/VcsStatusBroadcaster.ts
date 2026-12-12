@@ -218,6 +218,9 @@ interface CachedLocalStatus extends CachedValue<VcsStatusLocalResult> {
 interface CachedVcsStatus {
   readonly local: CachedLocalStatus | null;
   readonly remote: CachedRemoteStatus | null;
+  // What `local` held before it was cleared as untrusted. Only shown to a returning
+  // subscriber while git runs again; never answers a read.
+  readonly lastLocal?: VcsStatusLocalResult;
 }
 
 interface ActiveHeadWatcher {
@@ -618,7 +621,7 @@ export const make = Effect.gen(function* () {
     );
 
   const getOrLoadLocalStatusUnlocked = Effect.fn("VcsStatusBroadcaster.getOrLoadLocalStatus")(
-    function* (cwd: string, options?: { readonly reload?: boolean }) {
+    function* (cwd: string, options?: { readonly reload?: boolean; readonly publish?: boolean }) {
       const watch = yield* readyHeadWatch(cwd);
       const generation = headGenerations.get(cwd);
       const confirm = <A>(value: A) => {
@@ -641,12 +644,23 @@ export const make = Effect.gen(function* () {
       }
       // GitManager can still hold totals read before this caller asked for fresh ones.
       if (options?.reload) yield* workflow.invalidateLocalStatus(cwd);
-      return confirm(yield* loadLocalStatus(cwd));
+      return confirm(yield* loadLocalStatus(cwd, { publish: options?.publish === true }));
     },
   );
 
-  const getOrLoadLocalStatus = (cwd: string, options?: { readonly reload?: boolean }) =>
-    localRefreshLocks.withLock(cwd, getOrLoadLocalStatusUnlocked(cwd, options));
+  const getOrLoadLocalStatus = (
+    cwd: string,
+    options?: { readonly reload?: boolean; readonly publish?: boolean },
+  ) => localRefreshLocks.withLock(cwd, getOrLoadLocalStatusUnlocked(cwd, options));
+
+  // A HEAD read is cheap next to git status, and a status from another branch would mislead.
+  const lastShownLocal = Effect.fn("VcsStatusBroadcaster.lastShownLocal")(function* (cwd: string) {
+    const cached = yield* getCachedStatus(cwd);
+    const local = cached?.local?.value ?? cached?.lastLocal;
+    if (!local) return null;
+    const branch = yield* workflow.currentBranch(cwd).pipe(Effect.orElseSucceed(() => undefined));
+    return branch === local.refName ? local : null;
+  });
 
   const getStatusParts = Effect.fn("VcsStatusBroadcaster.getStatusParts")(function* (cwd: string) {
     const cached = yield* getCachedStatus(cwd);
@@ -1269,7 +1283,13 @@ export const make = Effect.gen(function* () {
           yield* workflow.invalidateLocalStatus(cwd);
           yield* Ref.update(cacheRef, (cache) => {
             const previous = cache.get(cwd);
-            return previous ? new Map(cache).set(cwd, { ...previous, local: null }) : cache;
+            if (!previous) return cache;
+            const lastLocal = previous.local?.value ?? previous.lastLocal;
+            return new Map(cache).set(cwd, {
+              ...previous,
+              local: null,
+              ...(lastLocal ? { lastLocal } : {}),
+            });
           });
           if (detailedSubscribers.has(cwd)) {
             const local = yield* loadLocalStatus(cwd, { publish: true });
@@ -1553,8 +1573,11 @@ export const make = Effect.gen(function* () {
         // Watch before reading so a checkout in between still publishes.
         yield* Effect.acquireRelease(retainHeadWatcher(cwd), () => releaseHeadWatcher(cwd));
         // Nothing reconciled index or worktree edits while no subscriber was open, so totals
-        // cached here or in GitManager may predate them.
-        const loadedLocal = yield* getOrLoadLocalStatus(cwd, { reload: firstSubscriber });
+        // cached here or in GitManager may predate them. A returning subscriber still gets the
+        // last status at once, unless HEAD moved since, and the reread follows as an update.
+        const shownLocal = firstSubscriber ? yield* lastShownLocal(cwd) : null;
+        const loadedLocal =
+          shownLocal ?? (yield* getOrLoadLocalStatus(cwd, { reload: firstSubscriber }));
         // Read the snapshot and the last published revision together: every earlier change is
         // already in this cache, so replaying it could only roll the snapshot back.
         const [snapshotRevision, cachedStatus] = yield* Ref.modify(cacheRef, (cache) => {
@@ -1564,6 +1587,17 @@ export const make = Effect.gen(function* () {
             cached ? retainCachedStatus(cache, cwd, cached) : cache,
           ] as const;
         });
+        if (shownLocal) {
+          yield* getOrLoadLocalStatus(cwd, { reload: true, publish: true }).pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("VCS status reread failed", {
+                cwdLength: cwd.length,
+                ...remoteRefreshFailureDiagnostics(cause),
+              }),
+            ),
+            Effect.forkIn(broadcasterScope),
+          );
+        }
         const initialLocal = cachedStatus?.local?.value ?? loadedLocal;
         const initialRemote = cachedStatus?.remote?.value ?? null;
         if (input.includeRemote !== false) {

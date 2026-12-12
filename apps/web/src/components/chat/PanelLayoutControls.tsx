@@ -19,7 +19,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";
 
 /** Matches the right inset of `ThreadPanelHeaderControl`. */
-const THREAD_PANEL_HEADER_INSET_PX = 12;
+const THREAD_PANEL_HEADER_INSET_PX = 8;
 
 export interface PanelLayoutControlsProps {
   showThreadPanelControl?: boolean;
@@ -69,9 +69,9 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       onPressedChange={threadPanelPresentation === "popover" ? undefined : onToggleThreadPanel}
       aria-label={gt`Toggle thread details panel`}
       variant="ghost"
-      size="sm"
+      size="titlebar"
     >
-      <SquareMenuIcon className="size-4" />
+      <SquareMenuIcon className="size-3.5" />
     </Toggle>
   );
   const threadPanelControl = (
@@ -94,7 +94,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
+      className="flex h-full shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
       {showThreadPanelControl ? threadPanelControl : null}
@@ -118,10 +118,10 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             onPressedChange={onToggleTerminal}
             aria-label={gt`Toggle terminal drawer`}
             variant="ghost"
-            size="sm"
+            size="titlebar"
             disabled={!terminalAvailable}
           >
-            <PanelBottomIcon className="size-4" />
+            <PanelBottomIcon className="size-3.5" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -156,10 +156,10 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
             variant="ghost"
-            size="sm"
+            size="titlebar"
             disabled={!rightPanelAvailable}
           >
-            <PanelRightIcon className="size-4" />
+            <PanelRightIcon className="size-3.5" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -192,9 +192,13 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
           onPressedChange={onToggle}
           aria-label={label}
           variant="ghost"
-          size="sm"
+          size="titlebar"
         >
-          {maximized ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
+          {maximized ? (
+            <Minimize2Icon className="size-3.5" />
+          ) : (
+            <Maximize2Icon className="size-3.5" />
+          )}
         </Toggle>
       }
       label={tooltipLabel}
@@ -209,7 +213,7 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
   return (
     <div
       className={cn(
-        "absolute top-[var(--workspace-controls-top)] right-[calc(env(safe-area-inset-right)+0.75rem)] z-50 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
+        "absolute top-[var(--workspace-controls-top)] right-[calc(env(safe-area-inset-right)+0.5rem)] z-50 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
@@ -256,7 +260,7 @@ export function WorkspaceTitlebarControls(props: {
     <div
       ref={controlsRef}
       className={cn(
-        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
+        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-0.5 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
@@ -272,7 +276,7 @@ export function WorkspaceTitlebarControls(props: {
               "motion-safe:transition-opacity motion-safe:duration-(--panel-animation-duration) motion-safe:ease-out",
             props.rightPanelOpen
               ? "pointer-events-auto opacity-100"
-              : "pointer-events-none absolute right-full mr-1 opacity-0",
+              : "pointer-events-none absolute right-full mr-0.5 opacity-0",
           )}
           inert={!props.rightPanelOpen}
         >

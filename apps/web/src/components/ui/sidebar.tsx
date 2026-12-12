@@ -475,7 +475,11 @@ function SidebarTrigger({
       variant="ghost"
       {...props}
     >
-      {isOpen ? <PanelLeftCloseIcon className="size-4" /> : <PanelLeftIcon className="size-4" />}
+      {isOpen ? (
+        <PanelLeftCloseIcon className="size-3.5" />
+      ) : (
+        <PanelLeftIcon className="size-3.5" />
+      )}
       {badge}
       <span className="sr-only">
         <T>Toggle Sidebar</T>

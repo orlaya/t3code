@@ -53,7 +53,8 @@ if (clientPlatform === "darwin") {
   const syncWindowControlInset = () => {
     document.documentElement.style.setProperty(
       "--desktop-window-controls-inset",
-      `${90 / webFrame.getZoomFactor()}px`,
+      // Matches MACOS_TRAFFIC_LIGHTS_LEFT_INSET's fallback in AppSidebarLayout.tsx.
+      `${72 / webFrame.getZoomFactor()}px`,
     );
   };
   window.addEventListener("DOMContentLoaded", syncWindowControlInset, { once: true });

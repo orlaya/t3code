@@ -83,14 +83,15 @@ function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="icon-micro"
           aria-label={gt`Refresh workspace files`}
           onClick={props.onRefresh}
         />
       }
       label={props.isPending ? gt`Refreshing…` : gt`Refresh files`}
     >
-      <RefreshIcon refreshing={props.isPending} />
+      {/* A full circle reads larger than the chevrons beside it, so it sits a step smaller. */}
+      <RefreshIcon refreshing={props.isPending} size="xs" />
     </SharedTooltipTrigger>
   );
 }
@@ -115,7 +116,7 @@ function FileSearchField({
         type="text"
         role="searchbox"
         name={props.name}
-        size="sm"
+        size="compact"
         value={props.value}
         aria-label={props.ariaLabel}
         placeholder={gt`Search files`}
@@ -670,7 +671,7 @@ export default function FileBrowserPanel({
       }}
     >
       <div
-        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 in-data-[preview-panel-mode=inline]:mb-1 in-data-[preview-panel-mode=inline]:h-9 in-data-[preview-panel-mode=inline]:min-h-9 in-data-[preview-panel-mode=inline]:border-b-transparent"
+        className="flex h-10 min-h-10 shrink-0 items-center gap-0.5 border-b border-border/60 bg-background px-2 in-data-[preview-panel-mode=inline]:mb-1 in-data-[preview-panel-mode=inline]:h-9 in-data-[preview-panel-mode=inline]:min-h-9 in-data-[preview-panel-mode=inline]:border-b-transparent"
         data-surface-subheader
       >
         <RefreshFilesButton isPending={isPending} onRefresh={handleRefresh} />
@@ -687,7 +688,7 @@ export default function FileBrowserPanel({
             render={
               <Button
                 type="button"
-                size="icon-xs"
+                size="icon-micro"
                 variant="ghost"
                 aria-label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
                 onClick={toggleAllDirectories}
