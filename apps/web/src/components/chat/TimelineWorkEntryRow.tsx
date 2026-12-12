@@ -56,6 +56,7 @@ import { Button, InlineButton } from "../ui/button";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useAssetUrls } from "../../assets/assetUrls";
 import { observeResize } from "../../lib/observeResize";
+import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import { useThreadShell } from "../../state/entities";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -344,6 +345,8 @@ type WorkEntryRowProps = {
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
   groupAnchorKey?: string;
+  /** Still running in the live turn; the label shimmers. */
+  running?: boolean;
 };
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
@@ -418,7 +421,7 @@ export function ViewedImagesTimelineRow({
 }
 
 function WorkEntryLogRow(props: WorkEntryRowProps) {
-  const { workEntry, workspaceRoot, displayLabel, groupAnchorKey } = props;
+  const { workEntry, workspaceRoot, displayLabel, groupAnchorKey, running = false } = props;
   const ctx = use(TimelineRowCtx);
   const serverIcon = useMcpServerIcon(workEntry.toolSource?.key);
   const gt = useGT();
@@ -439,8 +442,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? notificationChildThreadId(workEntry.projectedItem.item.source)
       : undefined;
   const groupView = use(WorkGroupViewCtx);
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
+  const expandedEntries = ctx.workGroupViewState.expandedEntries;
   const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
   const syncLayout = useSyncLayout();
   const toggleExpanded = () => {
@@ -717,6 +719,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
 
   return (
     <WorkLogRow
+      ref={running ? observeVisibleAnimation : undefined}
       data-work-entry-id={workEntry.id}
       data-v2-item-type={workEntry.projectedItem?.item.type}
       data-v2-item-visibility={workEntry.projectedItem?.visibility}
@@ -760,6 +763,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 answerPreview || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
                 wrapLabel ? "whitespace-pre-wrap select-text! wrap-anywhere" : "truncate",
                 headingClass,
+                running && "live-tool-shine",
               )}
             >
               {isReasoning && !expanded ? (

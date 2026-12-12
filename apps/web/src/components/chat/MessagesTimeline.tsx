@@ -132,13 +132,7 @@ import {
 } from "./timelineRowContext";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
-import {
-  WorkGroupSection,
-  WorkingTimelineRow,
-  ThinkingTimelineRow,
-  LiveWorkEntryTimelineRow,
-  WorkGroupToggleTimelineRow,
-} from "./TimelineWorkGroupRows";
+import { WorkGroupSection, WorkingTimelineRow, ThinkingTimelineRow } from "./TimelineWorkGroupRows";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { UserMessageRow } from "./TimelineUserMessageRow";
 import {
@@ -174,7 +168,6 @@ function timelineListStateFor(identity: string): {
     identity,
     rememberedPosition,
     workGroupViewState: rememberedPosition?.disclosures?.workGroupState ?? {
-      scrollPositions: new Map(),
       expandedEntries: new Set(),
     },
   };
@@ -494,8 +487,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [expandedRunIds, setExpandedRunIds] = useState<ReadonlySet<RunId>>(
     () => listState.rememberedPosition?.disclosures?.runs ?? new Set(),
   );
-  const [collapsedWorkGroupIds, setCollapsedWorkGroupIds] = useState<ReadonlySet<string>>(
-    () => listState.rememberedPosition?.disclosures?.collapsedWorkGroups ?? new Set(),
+  const [expandedWorkGroupIds, setExpandedWorkGroupIds] = useState<ReadonlySet<string>>(
+    () => listState.rememberedPosition?.disclosures?.expandedWorkGroups ?? new Set(),
   );
   const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
     () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
@@ -513,7 +506,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const [fullscreenAppRowId, setFullscreenAppRowId] = useState<string | null>(null);
   let paintedExpandedRunIds = expandedRunIds;
-  let paintedCollapsedWorkGroupIds = collapsedWorkGroupIds;
+  let paintedExpandedWorkGroupIds = expandedWorkGroupIds;
   let paintedExpandedAttemptIds = expandedAttemptIds;
   const identityChanged = listState.identity !== listIdentityKey;
   const { rememberedPosition, workGroupViewState } = identityChanged
@@ -533,11 +526,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     // nor when that thread comes back.
     setFullscreenAppRowId(null);
     paintedExpandedRunIds = rememberedPosition?.disclosures?.runs ?? new Set();
-    paintedCollapsedWorkGroupIds =
-      rememberedPosition?.disclosures?.collapsedWorkGroups ?? new Set();
+    paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.expandedWorkGroups ?? new Set();
     paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
     setExpandedRunIds(paintedExpandedRunIds);
-    setCollapsedWorkGroupIds(paintedCollapsedWorkGroupIds);
+    setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
     setExpandedAttemptIds(paintedExpandedAttemptIds);
   }
   const citationThreadRef = parseScopedThreadKey(routeThreadKey);
@@ -566,9 +558,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
       return next;
     });
   };
-  const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
-    preserveDisclosurePosition(anchorKey, true);
-    setCollapsedWorkGroupIds((existing) => {
+  // A long work card toggles between its latest entries and all of them.
+  const onToggleWorkGroup = (groupId: string) => {
+    preserveDisclosurePosition(groupId, true);
+    setExpandedWorkGroupIds((existing) => {
       const next = new Set(existing);
       if (next.has(groupId)) {
         next.delete(groupId);
@@ -739,7 +732,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     runningRunId,
     expandedRunIds: visibleExpandedRunIds,
     expandedAttemptIds: visibleExpandedAttemptIds,
-    collapsedWorkGroupIds: paintedCollapsedWorkGroupIds,
+    expandedWorkGroupIds: paintedExpandedWorkGroupIds,
     isWorking,
     runlessWorkActive,
     activeTurnStartedAt,
@@ -802,8 +795,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         };
   const matchedApprovalRequestIds = new Set<string>();
   for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
-    const entries =
-      row.kind === "work" ? row.groupedEntries : row.kind === "work-live" ? [row.entry] : [];
+    const entries = row.kind === "work" ? row.groupedEntries : [];
     for (const entry of entries) {
       const item = entry.projectedItem?.item;
       if (item?.type === "approval_request") matchedApprovalRequestIds.add(item.requestId);
@@ -1061,7 +1053,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           atEnd: isAtEnd,
           disclosures: {
             runs: paintedExpandedRunIds,
-            collapsedWorkGroups: paintedCollapsedWorkGroupIds,
+            expandedWorkGroups: paintedExpandedWorkGroupIds,
             attempts: paintedExpandedAttemptIds,
             workGroupState: workGroupViewState,
           },
@@ -1140,7 +1132,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     const leadingItemId =
       firstRow === undefined
         ? null
-        : firstRow.kind === "work" || firstRow.kind === "work-live"
+        : firstRow.kind === "work"
           ? (firstRow.groupedEntries[0]?.id ?? firstRow.id)
           : firstRow.id;
     const boundary: ThreadHistoryAutoLoadBoundary = {
@@ -1185,7 +1177,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const historyLeadingItemId =
     firstHistoryRow === undefined
       ? null
-      : firstHistoryRow.kind === "work" || firstHistoryRow.kind === "work-live"
+      : firstHistoryRow.kind === "work"
         ? (firstHistoryRow.groupedEntries[0]?.id ?? firstHistoryRow.id)
         : firstHistoryRow.id;
   const historyGapsSignature =
@@ -1950,16 +1942,8 @@ function getItemType(item: MessagesTimelineRow) {
 }
 
 const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
-  const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isSubagentGroup = row.kind === "event" && row.projectedItem.item.type === "subagent";
-  const isWorkLogRow =
-    row.kind === "work" ||
-    row.kind === "work-live" ||
-    row.kind === "work-toggle" ||
-    row.kind === "thinking";
-  const isExpandedToolGroupHeader =
-    (row.kind === "work-toggle" || row.kind === "work-live" || row.kind === "thinking") &&
-    row.expanded === true;
+  const isWorkLogRow = row.kind === "work" || row.kind === "thinking";
 
   return (
     <div
@@ -1995,26 +1979,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       data-message-role={row.kind === "message" ? row.message.role : undefined}
     >
       {isWorkLogRow ? (
-        <WorkLogBlock
-          continues={row.continuesWorkLog}
-          layout={
-            isExpandedToolGroup
-              ? "group-content"
-              : isExpandedToolGroupHeader
-                ? "group-header"
-                : "standalone"
-          }
-        >
-          {row.kind === "work" ? (
-            <WorkGroupSection
-              anchorKey={row.id}
-              groupedEntries={row.groupedEntries}
-              isExpandedToolGroup={row.isExpandedToolGroup}
-              displayLabel={row.displayLabel}
-            />
-          ) : null}
-          {row.kind === "work-live" ? <LiveWorkEntryTimelineRow row={row} /> : null}
-          {row.kind === "work-toggle" ? <WorkGroupToggleTimelineRow row={row} /> : null}
+        <WorkLogBlock continues={row.continuesWorkLog}>
+          {row.kind === "work" ? <WorkGroupSection row={row} /> : null}
           {row.kind === "thinking" ? <ThinkingTimelineRow row={row} /> : null}
         </WorkLogBlock>
       ) : null}

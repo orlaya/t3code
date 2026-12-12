@@ -7,32 +7,65 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { ChevronDownIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 const GroupedRows = createContext(false);
 
-/** Groups may span virtualized timeline items. Each part owns its trailing space. */
+/** Loose work rows that follow each other stack tight; each row owns its trailing space. */
 export function WorkLogBlock({
-  layout = "standalone",
   continues = false,
   children,
 }: {
-  layout?: "standalone" | "group-header" | "group-content";
   continues?: boolean | undefined;
   children: ReactNode;
 }) {
+  return <div className={continues ? "pb-0" : "pb-2"}>{children}</div>;
+}
+
+/** Bordered card around a work group, with an optional heading above its entries. */
+export function WorkLogCard({ heading, children }: { heading?: ReactNode; children: ReactNode }) {
   return (
-    <div
-      className={
-        continues || layout === "group-header"
-          ? "pb-0"
-          : layout === "group-content"
-            ? "pb-1"
-            : "pb-2"
-      }
+    <section
+      aria-label="Work log"
+      className="rounded-lg border border-border/45 bg-card/25 px-1 py-0.5"
     >
-      {children}
-    </div>
+      {heading}
+      <WorkLogList>{children}</WorkLogList>
+    </section>
+  );
+}
+
+export function WorkLogCardHeading({
+  count,
+  expanded,
+  onToggle,
+}: {
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={onToggle}
+      className={cn(
+        "group/work-log-heading flex w-full cursor-pointer items-center justify-between gap-2 px-0.5 pt-1 pb-0.5 text-left",
+        focusRingClassName,
+      )}
+    >
+      <span className="text-3xs uppercase tracking-widest text-muted-foreground/70">
+        Work log ({count})
+      </span>
+      <ChevronDownIcon
+        aria-hidden
+        className={cn(
+          "size-3.5 text-muted-foreground/70 group-hover/work-log-heading:text-foreground",
+          expanded && "rotate-180",
+        )}
+      />
+    </button>
   );
 }
 

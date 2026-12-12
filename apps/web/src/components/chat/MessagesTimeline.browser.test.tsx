@@ -1043,44 +1043,10 @@ describe("MessagesTimeline messages", () => {
       await vi.waitFor(() => expect(viewport.scrollHeight).toBeGreaterThan(3000));
       await act(() => viewport.dispatchEvent(new WheelEvent("wheel", { deltaY: -1 })));
     }
-    if (mode.startsWith("grouped-")) {
-      const group = () =>
-        screen.container.querySelector<HTMLElement>(
-          '[data-timeline-row-kind="work-toggle"] button',
-        );
-      // Rows above the group are measured after the first scroll lands, so the
-      // group can settle off screen, where its expanded rows never mount.
-      await vi.waitFor(async () => {
-        await act(() => {
-          void props.listRef.current!.scrollToIndex({ index: 6, animated: false });
-        });
-        const viewportRect = viewport.getBoundingClientRect();
-        const groupRect = group()?.getBoundingClientRect();
-        expect(groupRect?.top).toBeGreaterThanOrEqual(viewportRect.top);
-        expect(groupRect?.bottom).toBeLessThanOrEqual(viewportRect.bottom - composerOverlayHeight);
-      });
-      await click(group()!);
-      await vi.waitFor(() =>
-        expect(
-          screen.container.querySelector('[data-work-entry-id="tool-near-composer"]'),
-        ).not.toBeNull(),
-      );
-      if (mode === "grouped-delayed") {
-        await click(
-          screen.container.querySelector<HTMLElement>('[data-work-entry-id="tool-near-composer"]')!,
-        );
-        await vi.waitFor(() => expect(screen.text()).toContain("Loading output"));
-        await click(group()!);
-      }
-    }
     const header = () => {
-      if (mode === "grouped-end")
+      if (mode.startsWith("grouped-"))
         return screen.container.querySelector<HTMLElement>(
           '[data-work-entry-id="tool-near-composer"]',
-        )!;
-      if (mode === "grouped-delayed")
-        return screen.container.querySelector<HTMLElement>(
-          '[data-timeline-row-kind="work-toggle"] button',
         )!;
       const rows = screen.container.querySelectorAll<HTMLElement>(
         '[data-timeline-row-kind="work"] [role="button"]',
@@ -1112,11 +1078,7 @@ describe("MessagesTimeline messages", () => {
     }
 
     const disclosureHeight = () => {
-      const content =
-        mode === "grouped-delayed"
-          ? viewport.querySelector("[data-tool-group-scroll]")
-          : header().closest("[data-timeline-row-id]");
-      const rowId = content?.closest<HTMLElement>("[data-timeline-row-id]")?.dataset.timelineRowId;
+      const rowId = header().closest<HTMLElement>("[data-timeline-row-id]")?.dataset.timelineRowId;
       const state = props.listRef.current!.getState();
       const index = rowId === undefined ? undefined : state.indexByKey(rowId);
       return index === undefined ? 0 : state.sizeAtIndex(index);

@@ -36,6 +36,9 @@ import {
   workEntryIsVisibleInGroup,
 } from "./MessagesTimeline.logic";
 
+const workCards = (rows: ReadonlyArray<MessagesTimelineRow>) =>
+  rows.flatMap((row) => (row.kind === "work" && row.card ? [row] : []));
+
 describe("deriveMessagesTimelineRows", () => {
   it.each(["waiting"] as const)(
     "groups approval and user-input requests with commands without expanding them when %s",
@@ -95,29 +98,14 @@ describe("deriveMessagesTimelineRows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
       });
-      const workRows = rows.filter((row) => row.kind === "work-toggle" || row.kind === "work-live");
-      expect(workRows).toHaveLength(1);
-      expect(workRows[0]).toMatchObject({ expanded: true });
-      const expanded = rows.find((row) => row.kind === "work" && row.isExpandedToolGroup);
-      expect(
-        expanded?.kind === "work" && expanded.groupedEntries.map((entry) => entry.itemType),
-      ).toEqual(["command_execution", "approval_request", "user_input_request"]);
+      const cards = workCards(rows);
+      expect(cards).toHaveLength(1);
+      expect(cards[0]?.groupedEntries.map((entry) => entry.itemType)).toEqual([
+        "command_execution",
+        "approval_request",
+        "user_input_request",
+      ]);
       expect(rows.some((row) => row.kind === "event")).toBe(false);
-      const collapsedRows = deriveMessagesTimelineRows({
-        timelineEntries: entries,
-        isWorking: status === "waiting",
-        runningRunId: fixture.runId,
-        activeTurnStartedAt: fixture.time(0),
-        turnDiffSummaries: [],
-        supportsConversationRollback: false,
-        collapsedWorkGroupIds: new Set([workRows[0]!.groupId]),
-      });
-      expect(
-        collapsedRows.find((row) => row.kind === "work-toggle" || row.kind === "work-live"),
-      ).toMatchObject({ expanded: false });
-      expect(collapsedRows.some((row) => row.kind === "work" && row.isExpandedToolGroup)).toBe(
-        false,
-      );
       const pendingRows = deriveMessagesTimelineRows({
         timelineEntries: entries,
         pendingApprovalRequestIds: new Set([RuntimeRequestId.make("approval-request")]),
@@ -130,12 +118,11 @@ describe("deriveMessagesTimelineRows", () => {
       expect(pendingRows.filter((row) => row.kind === "work")).toContainEqual(
         expect.objectContaining({
           groupedEntries: [expect.objectContaining({ itemType: "approval_request" })],
-          isExpandedToolGroup: false,
+          card: false,
         }),
       );
       expect(
-        pendingRows
-          .filter((row) => row.kind === "work-live")
+        workCards(pendingRows)
           .flatMap((row) => row.groupedEntries)
           .some((entry) => entry.itemType === "approval_request"),
       ).toBe(false);
@@ -454,14 +441,9 @@ describe("deriveMessagesTimelineRows", () => {
       expandedRunIds: new Set([runId]),
     });
     expect(
-      expanded.some(
-        (row) =>
-          row.id === "work-entry-after-text-0" ||
-          (row.kind === "work-toggle" &&
-            row.id === "work-toggle:work-entry-after-text-0" &&
-            row.hiddenCount === count),
-      ),
-    ).toBe(true);
+      workCards(expanded).find((row) => row.id === "work-group:work-entry-after-text-0")
+        ?.groupedEntries,
+    ).toHaveLength(count);
 
     const failedEntries = timelineEntries.map((entry) =>
       entry.kind === "work" && entry.id === "work-entry-after-text-0"
@@ -469,7 +451,7 @@ describe("deriveMessagesTimelineRows", () => {
         : entry,
     );
     const failedRows = deriveMessagesTimelineRows({ ...input, timelineEntries: failedEntries });
-    expect(failedRows.some((row) => row.id === "work-entry-after-text-0")).toBe(true);
+    expect(failedRows.some((row) => row.id === "work-group:work-entry-after-text-0")).toBe(true);
 
     const pendingEntries = timelineEntries.map((entry) =>
       entry.kind === "work" && entry.id === "work-entry-after-text-0"
@@ -484,7 +466,9 @@ describe("deriveMessagesTimelineRows", () => {
       activeTurnStartedAt: input.latestRun.startedAt,
     });
     expect(
-      pendingRows.some((row) => row.kind === "work-live" && row.entry.id === "work-after-text-0"),
+      workCards(pendingRows).some((row) =>
+        row.groupedEntries.some((entry) => entry.id === "work-after-text-0"),
+      ),
     ).toBe(true);
     for (const expandedRunIds of [new Set<RunId>(), new Set([runId])]) {
       const settledRows = deriveMessagesTimelineRows({
@@ -498,7 +482,7 @@ describe("deriveMessagesTimelineRows", () => {
           .flatMap((row) => (row.kind === "work" ? row.groupedEntries : []))
           .map((entry) => entry.id),
       ).toContain("work-after-text-0");
-      expect(settledRows.some((row) => row.kind === "work-live")).toBe(false);
+      expect(settledRows.some((row) => row.kind === "thinking")).toBe(false);
     }
   });
 
@@ -577,7 +561,7 @@ describe("deriveMessagesTimelineRows", () => {
       `turn-fold:${runId}`,
       "steer",
       `turn-fold:${segmentKey}`,
-      "work-after-steer",
+      "work-group:work-after-steer",
       "final",
       "late-subagent",
     ]);
@@ -712,7 +696,7 @@ describe("deriveMessagesTimelineRows", () => {
     expect(streamingReply.some((row) => row.kind === "thinking")).toBe(false);
   });
 
-  it("keeps an actually running tool in the shared activity row", () => {
+  it("keeps an actually running tool in its live card instead of a Thinking row", () => {
     const rows = deriveMessagesTimelineRows({
       timelineEntries: [
         {
@@ -773,11 +757,10 @@ describe("deriveMessagesTimelineRows", () => {
       supportsConversationRollback: false,
     });
 
-    expect(rows.map((row) => row.kind)).toEqual(["working", "work-live", "work"]);
+    expect(rows.map((row) => row.kind)).toEqual(["working", "work"]);
     expect(rows.some((row) => row.kind === "thinking")).toBe(false);
-    expect(rows.find((row) => row.kind === "work-live")).toMatchObject({
-      entry: { id: "running-command" },
-      active: true,
+    expect(rows.find((row) => row.kind === "work")).toMatchObject({
+      card: true,
       groupedEntries: [
         { id: "running-command" },
         { id: "completed-edit" },
@@ -915,7 +898,6 @@ describe("deriveMessagesTimelineRows", () => {
     expect(shape(expanded)).toEqual([
       "user:launch",
       "fold:Worked for 8s",
-      "work-toggle",
       "work",
       "assistant:launch-answer",
       "user:resume",
@@ -929,7 +911,6 @@ describe("deriveMessagesTimelineRows", () => {
       "assistant:launch-answer",
       "user:resume",
       "working",
-      "work-live",
       "work",
     ]);
 
@@ -1038,7 +1019,7 @@ describe("deriveMessagesTimelineRows", () => {
           ? "fold"
           : row.kind === "message"
             ? `${row.message.role}:${row.message.id}`
-            : row.kind === "work" || row.kind === "work-live"
+            : row.kind === "work"
               ? `${row.kind}:${row.groupedEntries.map((entry) => entry.id).join(" + ")}`
               : row.kind,
       );
@@ -1057,7 +1038,6 @@ describe("deriveMessagesTimelineRows", () => {
       "working",
       "work:before",
       "work:question",
-      "work-live:after + running",
       "work:after + running",
     ]);
   });
@@ -1172,13 +1152,11 @@ describe("deriveMessagesTimelineRows", () => {
     expect(viewedImages(true, new Set([runId]))).toEqual([{ after: "work", paths }]);
   });
 
-  it("reuses one activity row for initial thinking and the latest tool", () => {
+  it("shows Thinking inside the live card only while none of its tools is running", () => {
     const deriveRows = (
       toolLifecycleStatus: "inProgress" | "completed" | "failed" | "declined" | null,
-      collapsedWorkGroupIds?: ReadonlySet<string>,
     ) =>
       deriveMessagesTimelineRows({
-        ...(collapsedWorkGroupIds ? { collapsedWorkGroupIds } : {}),
         timelineEntries:
           toolLifecycleStatus === null
             ? []
@@ -1212,47 +1190,18 @@ describe("deriveMessagesTimelineRows", () => {
         supportsConversationRollback: false,
       });
 
-    const initialRows = deriveRows(null);
+    const card = { kind: "work", card: true, groupedEntries: [{ id: "latest-command" }] };
+    expect(deriveRows(null).at(-1)).toMatchObject({ kind: "thinking", id: "live-activity-row" });
     const runningRows = deriveRows("inProgress");
-    const completedRows = deriveRows("completed");
-    const failedRows = deriveRows("failed");
-    const declinedRows = deriveRows("declined");
-    const initialActivityRow = initialRows.find((row) => row.id === "live-activity-row");
-    const runningActivityRow = runningRows.find((row) => row.id === "live-activity-row");
-    const completedActivityRow = completedRows.find((row) => row.id === "live-activity-row");
-
-    expect(initialActivityRow).toMatchObject({ kind: "thinking" });
-    expect(runningActivityRow).toMatchObject({ kind: "work-live", active: true });
-    expect(completedActivityRow).toMatchObject({ kind: "work-live", active: true });
-    expect(failedRows.some((row) => row.kind === "work-live")).toBe(false);
-    expect(failedRows.slice(-2)).toMatchObject([
-      { kind: "thinking", id: "live-activity-row", expanded: true },
-      {
-        kind: "work",
-        isExpandedToolGroup: true,
-        groupedEntries: [{ id: "latest-command" }],
-      },
-    ]);
-    const failedThinkingRow = failedRows.at(-2);
-    const failedGroupId =
-      failedThinkingRow?.kind === "thinking" ? failedThinkingRow.groupId : undefined;
-    expect(failedGroupId).toBeDefined();
-    const collapsedFailedRows = deriveRows("failed", new Set([failedGroupId!]));
-    expect(collapsedFailedRows.at(-1)).toMatchObject({
-      kind: "thinking",
-      id: "live-activity-row",
-      expanded: false,
-    });
-    expect(declinedRows.find((row) => row.kind === "work-live")).toMatchObject({ active: false });
-    expect(declinedRows.findLast((row) => row.kind !== "work")).toMatchObject({
-      kind: "thinking",
-      id: "live-activity-row",
-    });
-    expect(initialRows.filter((row) => row.id === "live-activity-row")).toHaveLength(1);
-    expect(runningRows.filter((row) => row.id === "live-activity-row")).toHaveLength(1);
-    expect(completedRows.filter((row) => row.id === "live-activity-row")).toHaveLength(1);
-    expect(failedRows.filter((row) => row.id === "live-activity-row")).toHaveLength(1);
-    expect(declinedRows.filter((row) => row.id === "live-activity-row")).toHaveLength(1);
+    expect(runningRows.at(-1)).toMatchObject(card);
+    expect(runningRows.at(-1)).not.toHaveProperty("liveThinking");
+    expect(runningRows.some((row) => row.kind === "thinking")).toBe(false);
+    for (const status of ["completed", "failed", "declined"] as const) {
+      const rows = deriveRows(status);
+      expect(rows.at(-1)).toMatchObject({ ...card, liveThinking: {} });
+      expect(rows.some((row) => row.kind === "thinking")).toBe(false);
+      expect(rows.filter((row) => row.kind === "work")).toHaveLength(1);
+    }
   });
 });
 
@@ -1372,8 +1321,7 @@ describe("v2 run and attempt history", () => {
       "user-entry",
       "turn-fold:turn-1",
       "assistant-thought-entry",
-      "work-toggle:work-entry-1",
-      "work-group:work-entry-1:details",
+      "work-group:work-entry-1",
       "thread-created-entry",
       "assistant-final-entry",
     ]);
@@ -1385,15 +1333,6 @@ describe("v2 run and attempt history", () => {
       expect.objectContaining({ id: "work-1" }),
       expect.objectContaining({ id: "provider-recovered" }),
     ]);
-    const collapsedActivity = deriveMessagesTimelineRows({
-      timelineEntries,
-      expandedRunIds: new Set(["turn-1" as never]),
-      collapsedWorkGroupIds: new Set(["work-group:work-entry-1"]),
-      isWorking: false,
-      turnDiffSummaries: [],
-      supportsConversationRollback: false,
-    });
-    expect(collapsedActivity.some((row) => row.kind === "work")).toBe(false);
   });
 
   describe("replies kept outside a turn fold", () => {
@@ -1537,7 +1476,7 @@ describe("v2 run and attempt history", () => {
       "user",
       "turn-fold:turn-1",
       "step",
-      "failed",
+      "work-group:failed",
       "final",
     ]);
     expect(rows([user, failed, final], "hideAll")).toEqual(["user", "final"]);
@@ -1753,7 +1692,7 @@ describe("v2 run and attempt history", () => {
       "initial-user-entry",
       `attempt-fold:${supersededAttemptId}`,
       "superseded-assistant-entry",
-      "superseded-work-entry",
+      "work-group:superseded-work-entry",
       "superseded-thread-created-entry",
       "steer-user-entry",
       "active-assistant-entry",
@@ -2343,8 +2282,8 @@ describe("streaming v2 row projection", () => {
       },
     });
     check({ expandedRunIds: new Set([initial.historyRunId, initial.runId]) });
-    const group = projection.rows.find((row) => row.kind === "work-toggle");
-    check({ collapsedWorkGroupIds: new Set(group ? [group.groupId] : []) });
+    const group = workCards(projection.rows)[0];
+    check({ expandedWorkGroupIds: new Set(group ? [group.id] : []) });
     const first = initial.visibleTurnItems[0]!;
     if (first.item.type !== "user_message") throw new Error("Expected user fixture");
     timelineInput = {
@@ -2424,7 +2363,7 @@ describe("streaming v2 row projection", () => {
         for (const [index, row] of previous.rows.entries()) {
           const holdsItem =
             row.id === source.streamingItemId ||
-            ((row.kind === "work" || row.kind === "work-live") &&
+            (row.kind === "work" &&
               row.groupedEntries.some((entry) => entry.id === source.streamingItemId));
           if (!holdsItem) expect(projection.rows[index]).toBe(row);
         }
@@ -2494,17 +2433,17 @@ describe("streaming v2 row projection", () => {
   );
 
   it.each([
-    "expanded live group",
-    "expanded live group followed by a hidden tool",
+    "fully shown live group",
+    "fully shown live group followed by a hidden tool",
     "thinking superseded by a running tool",
     "settled turn",
   ] as const)("matches a full derivation when streaming thinking sits in a %s", (scenario) => {
     const source = makeStreamingWorkTimelineFixture("reasoning");
     const running = scenario !== "settled turn";
-    const hiddenTool = scenario === "expanded live group followed by a hidden tool";
+    const hiddenTool = scenario === "fully shown live group followed by a hidden tool";
     const rowsInput = (
       timelineEntries: ReadonlyArray<TimelineEntry>,
-      collapsedWorkGroupIds?: ReadonlySet<string>,
+      expandedWorkGroupIds?: ReadonlySet<string>,
     ) => ({
       timelineEntries,
       latestRun: {
@@ -2518,7 +2457,7 @@ describe("streaming v2 row projection", () => {
       activeTurnStartedAt: source.time(5),
       turnDiffSummaries: [],
       supportsConversationRollback: true,
-      ...(collapsedWorkGroupIds ? { collapsedWorkGroupIds } : {}),
+      ...(expandedWorkGroupIds ? { expandedWorkGroupIds } : {}),
       ...(running ? {} : { expandedRunIds: new Set([source.runId]) }),
       ...(hiddenTool ? { toolCallVisibility: "hideAll" as const } : {}),
     });
@@ -2538,7 +2477,7 @@ describe("streaming v2 row projection", () => {
     let visibleTurnItems =
       scenario === "thinking superseded by a running tool" || hiddenTool
         ? [...source.visibleTurnItems, laterTool(hiddenTool ? "completed" : "running")]
-        : // Alone in a settled group, the thought's text becomes the group summary.
+        : // Alone in a settled turn, the thought is its card's only entry.
           source.visibleTurnItems.filter((row) => running || row !== tool);
     visibleTurnItems = withStreamedText(
       visibleTurnItems,
@@ -2550,12 +2489,12 @@ describe("streaming v2 row projection", () => {
       visibleTurnItems,
       optimisticMessages: [],
     });
-    const liveRow = deriveMessagesTimelineRows(rowsInput(timeline.entries)).find(
-      (row) => row.kind === "work-live",
+    const liveCard = workCards(deriveMessagesTimelineRows(rowsInput(timeline.entries))).find(
+      (row) => row.groupedEntries.some((entry) => entry.id === source.streamingItemId),
     );
     const expanded =
-      scenario.startsWith("expanded live group") && liveRow?.kind === "work-live"
-        ? new Set([liveRow.groupId])
+      scenario.startsWith("fully shown live group") && liveCard
+        ? new Set([liveCard.id])
         : undefined;
     let projection = deriveMessagesTimelineRowsWithState(rowsInput(timeline.entries, expanded));
     for (const [step, text] of ["Let me", "Let me check the tests"].entries()) {
@@ -2580,7 +2519,7 @@ describe("streaming v2 row projection", () => {
       if (!running) continue;
       for (const [index, row] of previous.rows.entries()) {
         const holdsItem =
-          (row.kind === "work" || row.kind === "work-live") &&
+          row.kind === "work" &&
           row.groupedEntries.some((entry) => entry.id === source.streamingItemId);
         if (!holdsItem) expect(projection.rows[index]).toBe(row);
       }
@@ -2690,9 +2629,7 @@ describe("linked timeline resources", () => {
       expect(rows.find((row) => row.id === "c")).toBeDefined();
       expect(rows.find((row) => row.id === "d")).toBeDefined();
       const visibleTools = rows.flatMap((row) =>
-        row.kind === "work" || row.kind === "work-live"
-          ? row.groupedEntries.map((entry) => entry.id)
-          : [],
+        row.kind === "work" ? row.groupedEntries.map((entry) => entry.id) : [],
       );
       expect(visibleTools).toContain("unmatched");
       expect(visibleTools).toContain("failed");
@@ -3238,7 +3175,7 @@ describe("failed turn transcript", () => {
       });
       expect(rows.some((row) => row.kind === "attempt-fold")).toBe(false);
       const work = rows.flatMap((row) => (row.kind === "work" ? row.groupedEntries : []));
-      expect(rows.find((row) => row.kind === "work-toggle")).toBeUndefined();
+      expect(workCards(rows)).toEqual([]);
       expect(work.map((entry) => entry.id)).toEqual(["failure"]);
       expect(work.at(-1)?.detail).toBe("The provider stopped this turn.\nRetry later.");
       expect(work.at(-1)?.createdAt).toBe("2026-09-20T12:00:00.000Z");
@@ -3255,27 +3192,12 @@ describe("failed turn transcript", () => {
           runId,
           expanded: true,
         });
-        const workToggle = expandedRows.find((row) => row.kind === "work-toggle");
-        expect(workToggle).toEqual(expect.objectContaining({ hiddenCount: 3, expanded: true }));
+        expect(workCards(expandedRows).map((row) => row.groupedEntries.length)).toEqual([3]);
         expect(
           expandedRows
             .flatMap((row) => (row.kind === "work" ? row.groupedEntries : []))
             .map((entry) => entry.id),
         ).toEqual(["command", "command-1", "command-2", "failure"]);
-        const collapsedWorkRows = deriveMessagesTimelineRows({
-          timelineEntries,
-          latestRun,
-          expandedRunIds: new Set([runId]),
-          collapsedWorkGroupIds: new Set(workToggle ? [workToggle.groupId] : []),
-          isWorking: false,
-          turnDiffSummaries: [],
-          supportsConversationRollback: false,
-        });
-        expect(
-          collapsedWorkRows
-            .flatMap((row) => (row.kind === "work" ? row.groupedEntries : []))
-            .map((entry) => entry.id),
-        ).toEqual(["failure"]);
 
         // The recovery notice hides the failure row; the run's work stays grouped.
         const noticeRows = deriveMessagesTimelineRows({
@@ -3461,11 +3383,9 @@ describe("failed turn transcript", () => {
       const nonCompletedIds = trailingItems
         .filter((item) => item.status !== "completed")
         .map((item) => String(item.id));
-      const standaloneWorkGroups = (rows: ReturnType<typeof deriveMessagesTimelineRows>) =>
+      const workGroups = (rows: ReturnType<typeof deriveMessagesTimelineRows>) =>
         rows.flatMap((row) =>
-          row.kind === "work" && !row.isExpandedToolGroup
-            ? [row.groupedEntries.map((entry) => entry.id)]
-            : [],
+          row.kind === "work" ? [row.groupedEntries.map((entry) => entry.id)] : [],
         );
       for (const latestRun of [
         {
@@ -3489,11 +3409,7 @@ describe("failed turn transcript", () => {
           supportsConversationRollback: false,
         });
         expect(collapsed.some((row) => row.kind === "turn-fold")).toBe(true);
-        expect(collapsed.some((row) => row.kind === "work-toggle")).toBe(false);
-        expect(standaloneWorkGroups(collapsed)).toEqual([
-          ...nonCompletedIds.map((id) => [id]),
-          ["failure"],
-        ]);
+        expect(workGroups(collapsed)).toEqual([...nonCompletedIds.map((id) => [id]), ["failure"]]);
 
         const expanded = deriveMessagesTimelineRows({
           timelineEntries,
@@ -3503,15 +3419,15 @@ describe("failed turn transcript", () => {
           turnDiffSummaries: [],
           supportsConversationRollback: false,
         });
-        const workToggle = expanded.find((row) => row.kind === "work-toggle");
+        const pairs = workGroups(expanded).filter((ids) => ids.length > 1);
         if (hasCollapsibleCompletedPair) {
-          expect(workToggle).toMatchObject({ hiddenCount: 2, expanded: true });
+          expect(pairs.map((ids) => ids.length)).toEqual([2]);
           for (const id of nonCompletedIds) {
-            expect(standaloneWorkGroups(expanded)).toContainEqual([id]);
+            expect(workGroups(expanded)).toContainEqual([id]);
           }
         } else {
-          expect(workToggle).toBeUndefined();
-          expect(standaloneWorkGroups(expanded)).toEqual([
+          expect(pairs).toEqual([]);
+          expect(workGroups(expanded)).toEqual([
             ["command-before"],
             ...trailingItems.map((item) => [String(item.id)]),
             ["failure"],
@@ -3805,9 +3721,7 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
         expanded: false,
         deferredWorkItemIds: ["cmd-anchor"],
       });
-      expect(collapsed.some((row) => row.kind === "work" || row.kind === "work-toggle")).toBe(
-        false,
-      );
+      expect(collapsed.some((row) => row.kind === "work")).toBe(false);
 
       // While expanded before view=work clears deferredWork, the hidden tool row still stays hidden.
       const expanded = deriveMessagesTimelineRows({
@@ -3830,7 +3744,7 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
         expanded: true,
         deferredWorkItemIds: ["cmd-anchor"],
       });
-      expect(expanded.some((row) => row.kind === "work" || row.kind === "work-toggle")).toBe(false);
+      expect(expanded.some((row) => row.kind === "work")).toBe(false);
 
       // Legacy tool-only deferredWork without deferredTurn remains hidden under hideAll/hideSuccessful.
       const legacyCollapsed = deriveMessagesTimelineRows({

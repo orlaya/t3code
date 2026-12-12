@@ -41,9 +41,9 @@ const work = (
 
 const shape = (rows: ReadonlyArray<MessagesTimelineRow>) =>
   rows.flatMap((row) =>
-    row.kind === "work" && !row.isExpandedToolGroup
-      ? [`work:${row.groupedEntries.map((entry) => entry.id).join("+")}`]
-      : row.kind === "work-toggle" || row.kind === "work-live" || row.kind === "turn-fold"
+    row.kind === "work"
+      ? [`${row.card ? "card" : "work"}:${row.groupedEntries.map((entry) => entry.id).join("+")}`]
+      : row.kind === "turn-fold"
         ? [row.kind]
         : [],
   );
@@ -72,9 +72,9 @@ describe("edits in the timeline", () => {
     expect(shape(settled())).toEqual(["turn-fold", "work:edit"]);
     expect(shape(settled(new Set([runId])))).toEqual([
       "turn-fold",
-      "work-toggle",
+      "card:read-a+read-b",
       "work:edit",
-      "work-toggle",
+      "card:test-a+test-b",
     ]);
   });
 
@@ -96,8 +96,6 @@ describe("edits in the timeline", () => {
       supportsConversationRollback: false,
     });
 
-    expect(shape(rows)).toEqual(["work-toggle", "work:edit", "work-live"]);
-    const live = rows.find((row) => row.kind === "work-live");
-    expect(live?.groupedEntries.map((entry) => entry.id)).toEqual(["test-a", "test-b"]);
+    expect(shape(rows)).toEqual(["card:read-a+read-b", "work:edit", "card:test-a+test-b"]);
   });
 });

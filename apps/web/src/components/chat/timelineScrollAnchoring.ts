@@ -98,12 +98,9 @@ export interface RememberedTimelinePosition {
   readonly atEnd: boolean;
   readonly disclosures?: {
     readonly runs: ReadonlySet<RunId>;
-    readonly collapsedWorkGroups: ReadonlySet<string>;
+    readonly expandedWorkGroups: ReadonlySet<string>;
     readonly attempts: ReadonlySet<RunAttemptId>;
-    readonly workGroupState: {
-      scrollPositions: Map<string, { readonly entryId: string; readonly offset: number }>;
-      expandedEntries: Set<string>;
-    };
+    readonly workGroupState: { expandedEntries: Set<string> };
   };
 }
 
