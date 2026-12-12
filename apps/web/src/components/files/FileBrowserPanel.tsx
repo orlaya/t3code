@@ -216,6 +216,8 @@ export default function FileBrowserPanel({
   const previousTreePathsRef = useRef<readonly string[] | null>(null);
   const syncingSelectionRef = useRef(false);
   const treeSelectionPathRef = useRef<string | null>(null);
+  // Shift/cmd/ctrl selections build a set to drag into the composer, so they never open a file.
+  const modifierSelectingRef = useRef(false);
   const handledRevealRef = useRef<{ path: string; revealId: number } | null>(null);
   // Tree path of the revealed row. Folders restored or loaded later insert rows above it, so each
   // path update scrolls to it again until the user takes over the scroll position.
@@ -350,9 +352,10 @@ export default function FileBrowserPanel({
       // Update drag selection even for reveals so subsequent drags cannot use stale paths.
       dragMention.handleSelectionChange(selectedPaths);
       if (syncingSelectionRef.current) return;
-      if (dragMention.isDragInProgress()) {
+      if (dragMention.isDragInProgress() || modifierSelectingRef.current) {
         return;
       }
+      if (selectedPaths.length > 1) return;
       const selectedPath = selectedPaths.at(-1)?.replace(/\/$/, "");
       if (selectedPath && entryKindsRef.current.get(selectedPath) === "file") {
         treeSelectionPathRef.current = selectedPath;
@@ -654,8 +657,14 @@ export default function FileBrowserPanel({
       onDragStartCapture={(event) => dragMention.handleDragStart(event.nativeEvent)}
       onDragEnd={() => dragMention.handleDragEnd((path) => model.getItem(path)?.deselect())}
       onWheel={stopFollowingReveal}
+      onPointerDownCapture={(event) => {
+        modifierSelectingRef.current = event.shiftKey || event.metaKey || event.ctrlKey;
+      }}
       onPointerDown={stopFollowingReveal}
       onTouchStart={stopFollowingReveal}
+      onKeyDownCapture={(event) => {
+        modifierSelectingRef.current = event.shiftKey || event.metaKey || event.ctrlKey;
+      }}
       onKeyDown={(event) => {
         stopFollowingReveal();
         const isModPressed = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;

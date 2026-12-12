@@ -212,6 +212,7 @@ import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
+import { useRightPanelSidebarHandoff } from "../hooks/useRightPanelSidebarHandoff";
 import { PopoverCreateHandle } from "./ui/popover";
 import {
   selectActiveRightPanel,
@@ -2838,6 +2839,13 @@ export default function ChatView(props: ChatViewProps) {
     gitCwd,
     activeProjectCwd,
     onDiffPanelOpen,
+  });
+  useRightPanelSidebarHandoff({
+    enabled: !embedded && activeThreadRef !== null,
+    scopeKey: activeThreadKey ?? "",
+    // A maximized panel covers the chat instead of sitting beside it.
+    rightPanelOpen: rightPanelOpen && !rightPanelMaximized,
+    closeRightPanel: closePreviewPanelStable,
   });
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
   const {

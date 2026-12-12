@@ -8,7 +8,12 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-border-color-override: color-mix(in srgb, currentColor 14%, transparent);
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
+    --trees-padding-inline-override: 6px;
+    --trees-icon-width-override: 12px;
   }
+  /* No file icons; the slot stays so file names line up with folder names. */
+  button[data-item-type='file'] [data-item-section='icon'] { visibility: hidden; }
+  button[data-item-type='folder'] [data-item-section='icon'] svg { width: 10px; height: 10px; }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
   button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }

@@ -30,6 +30,7 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
   const inlineSize = usePreviewPanelInlineSize({
     container: workspaceLayoutElement,
     widthStorageKey,
+    sheet,
   });
   if (!sheet) {
     return <RightPanelTabs {...tabs} mode="inline" maximized={maximized} inlineSize={inlineSize} />;
@@ -37,6 +38,7 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
   return (
     <RightPanelSheet
       animationDurationMs={sheetAnimationDurationMs}
+      width={inlineSize.width}
       open={tabs.open === true}
       onClose={onCloseSheet}
     >

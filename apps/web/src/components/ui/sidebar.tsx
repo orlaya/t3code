@@ -122,6 +122,11 @@ function useMobileSidebarSheetMounted() {
   return context !== null && context.isMobile && context.mobileSheetMounted;
 }
 
+/** The sidebar context, or null outside a SidebarProvider (e.g. a popout window). */
+function useOptionalSidebar() {
+  return React.use(SidebarContext);
+}
+
 // The `max-md` breakpoint, also read when a shortcut fires.
 const SIDEBAR_MOBILE_QUERY = "(max-width: 767px)";
 
@@ -444,14 +449,19 @@ function Sidebar({
   );
 }
 
-function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
+function SidebarTrigger({
+  className,
+  onClick,
+  badge,
+  ...props
+}: React.ComponentProps<typeof Button> & { badge?: React.ReactNode }) {
   const { toggleSidebar } = useSidebar();
   const isOpen = useSidebarVisibility();
 
   return (
     <Button
       className={cn(
-        "size-[var(--workspace-titlebar-control-size)]! [-webkit-app-region:no-drag]",
+        "relative size-[var(--workspace-titlebar-control-size)]! [-webkit-app-region:no-drag]",
         className,
       )}
       data-sidebar="trigger"
@@ -466,6 +476,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       {...props}
     >
       {isOpen ? <PanelLeftCloseIcon className="size-4" /> : <PanelLeftIcon className="size-4" />}
+      {badge}
       <span className="sr-only">
         <T>Toggle Sidebar</T>
       </span>
@@ -1034,7 +1045,9 @@ export {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  isMobileViewport,
   useMobileSidebarSheetMounted,
+  useOptionalSidebar,
   useSidebar,
   useSidebarMobile,
   useSidebarVisibility,

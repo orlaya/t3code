@@ -12,7 +12,7 @@ it("presents a webview in the right panel sheet above the sheet, and its overlay
   const onFind = vi.fn();
   const onClose = vi.fn();
   await using _screen = await render(
-    <RightPanelSheet open animationDurationMs={0} onClose={onClose}>
+    <RightPanelSheet open animationDurationMs={0} width={400} onClose={onClose}>
       <BrowserSurfaceSlot tabId="sheet-tab" visible className="h-40 w-40">
         <button type="button" className="pointer-events-auto" onClick={onFind}>
           Find in page

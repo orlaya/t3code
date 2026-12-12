@@ -24,7 +24,7 @@ it.each(["textbox", "button"] as const)(
       );
     }
     await using _screen = await render(
-      <RightPanelSheet animationDurationMs={0} open onClose={onCloseSheet}>
+      <RightPanelSheet animationDurationMs={0} width={400} open onClose={onCloseSheet}>
         <Draft />
       </RightPanelSheet>,
     );

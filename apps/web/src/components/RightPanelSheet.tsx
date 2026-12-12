@@ -1,17 +1,40 @@
 import { T } from "gt-react";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
+import { dataTransferHasComposerMention } from "./chat/composerMentionDrag";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "./ui/sheet";
 
 export function RightPanelSheet(props: {
   animationDurationMs: number;
+  /** The docked panel's width, so switching layouts keeps the size the user chose. */
+  width: number;
   children: ReactNode;
   open: boolean;
   onClose: () => void;
 }) {
+  const [mentionDragActive, setMentionDragActive] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window drag listeners: a mention dragged out of the sheet must reach the composer behind it
+  useEffect(() => {
+    if (!props.open) return;
+    const onDragStart = (event: DragEvent) => {
+      if (dataTransferHasComposerMention(Array.from(event.dataTransfer?.types ?? []))) {
+        setMentionDragActive(true);
+      }
+    };
+    const onDragEnd = () => setMentionDragActive(false);
+    window.addEventListener("dragstart", onDragStart);
+    window.addEventListener("dragend", onDragEnd);
+    return () => {
+      window.removeEventListener("dragstart", onDragStart);
+      window.removeEventListener("dragend", onDragEnd);
+      setMentionDragActive(false);
+    };
+  }, [props.open]);
   return (
     <Sheet
       open={props.open}
+      // Not fully modal: a fully modal dialog adds a hidden layer over the page that swallows drops.
+      modal="trap-focus"
       onOpenChange={(open, eventDetails) => {
         if (open) return;
         // Base UI's dismiss handler fires on held Esc repeats after a nested popup closes.
@@ -26,7 +49,9 @@ export function RightPanelSheet(props: {
         side="right"
         showCloseButton={false}
         keepMounted
-        className="w-[min(42vw,28rem)] min-w-80 max-w-[28rem] max-[760px]:w-[min(88vw,24rem)] max-[760px]:min-w-0 wco:mt-(--workspace-topbar-height) wco:h-[calc(100%-var(--workspace-topbar-height))] wco:max-h-[calc(100%-var(--workspace-topbar-height))]"
+        passThroughOutside={mentionDragActive}
+        style={{ width: props.width }}
+        className="max-w-[calc(100%-3rem)] wco:mt-(--workspace-topbar-height) wco:h-[calc(100%-var(--workspace-topbar-height))] wco:max-h-[calc(100%-var(--workspace-topbar-height))]"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>
