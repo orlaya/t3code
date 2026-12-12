@@ -489,7 +489,7 @@ function projectTurnItemForWireBase(item: OrchestrationV2TurnItem): Orchestratio
     case "command_execution": {
       const { output, ...projected } = item;
       // A successful search can print "ENOENT" or "exit code 2", so output text
-      // decides only when the provider reported no exit code.
+      // decides only when the provider reported neither an outcome nor an exit code.
       const failed = commandIndicatesFailure(item);
       return {
         ...projected,

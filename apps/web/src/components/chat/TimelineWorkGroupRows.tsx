@@ -33,7 +33,6 @@ import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { ActivityShimmerOverlay } from "./TimelineRowParts";
 import {
   failedToolIconClassName,
-  toolIconAcceptsTint,
   type WorkEntryIconName,
   ToolActivityIconView,
 } from "./TimelineToolActivityIcon";
@@ -371,11 +370,10 @@ function LiveActivityContent({
   highlighted?: boolean;
 }) {
   const gt = useGT();
-  const showTrailingFailureMark =
-    failed && iconName !== undefined && !toolIconAcceptsTint(toolIcon);
 
   return (
     <WorkLogRow
+      failed={failed}
       icon={
         iconName ? (
           <span
@@ -390,7 +388,9 @@ function LiveActivityContent({
             role={announceFailure ? "img" : undefined}
             aria-label={announceFailure ? gt`Tool call failed` : undefined}
           >
-            {iconNode ? (
+            {failed ? (
+              <XIcon aria-hidden className="block size-4 shrink-0 stroke-2" />
+            ) : iconNode ? (
               <span className={cn("flex", !highlighted && "opacity-70")}>{iconNode}</span>
             ) : (
               <ToolActivityIconView
@@ -413,11 +413,6 @@ function LiveActivityContent({
         >
           {label}
         </span>
-      }
-      trailing={
-        showTrailingFailureMark ? (
-          <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
-        ) : null
       }
     />
   );

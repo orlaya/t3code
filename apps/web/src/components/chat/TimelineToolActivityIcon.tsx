@@ -27,11 +27,7 @@ import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";
 
-export const failedToolIconClassName = "text-tool-error-icon/40";
-
-export function toolIconAcceptsTint(toolIcon: ToolActivityIcon | undefined): boolean {
-  return toolIcon === undefined;
-}
+export const failedToolIconClassName = "text-destructive/60";
 
 export type WorkEntryIconName =
   | "bot"

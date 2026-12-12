@@ -365,12 +365,15 @@ export function toolOutputIndicatesFailure(text: string): boolean {
   );
 }
 
-/** Whether a command failed. A reported exit code outranks text in its output. */
+/** Whether a command failed. A reported outcome or exit code outranks text in its output. */
 export function commandIndicatesFailure(command: {
+  readonly status: string;
+  readonly outcomeReported?: true | undefined;
   readonly exitCode?: number | undefined;
   readonly outputIndicatesFailure?: boolean | undefined;
   readonly output?: string | undefined;
 }): boolean {
+  if (command.outcomeReported) return command.status === "failed";
   if (command.exitCode !== undefined) return command.exitCode !== 0;
   const output = command.output ?? "";
   // Exit markers print last, so check the tail as well as the head.

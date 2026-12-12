@@ -281,6 +281,20 @@ describe("orchestration V2 wire projection", () => {
     },
   );
 
+  it("trusts a reported outcome over failure text in the output", () => {
+    const item = {
+      ...base,
+      type: "command_execution" as const,
+      outcomeReported: true as const,
+      input: "cat docs/exit-codes.md",
+      output: "Exit code 137 means OOM. ENOENT means no such file.",
+    };
+    expect(projectTurnItemForWire(item)).not.toHaveProperty("outputIndicatesFailure");
+    expect(
+      projectTurnItemForWire({ ...item, status: "failed" as const, output: "looks fine" }),
+    ).toMatchObject({ outputIndicatesFailure: true });
+  });
+
   it("omits inline file bodies but preserves file identity and change counts", () => {
     const item = {
       ...base,

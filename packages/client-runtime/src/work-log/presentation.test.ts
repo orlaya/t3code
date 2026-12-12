@@ -133,6 +133,35 @@ describe("workEntryIndicatesToolFailure", () => {
       expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(false);
     },
   );
+
+  it("ignores failure text in a reported success's output, detail and command", () => {
+    const entry: WorkLogPresentationEntry = {
+      ...base,
+      tone: "tool",
+      itemType: "command_execution",
+      toolLifecycleStatus: "completed",
+      command: 'rg -n "exit code 2|ENOENT" docs',
+      detail: "docs/a.md:3: exits with exit code 2 on ENOENT",
+      structuredPayload: commandItem({
+        outcomeReported: true,
+        output: "Error: ENOENT: no such file or directory\nexit code 2",
+      }),
+    };
+    expect(workEntryIndicatesToolFailure(entry)).toBe(false);
+    expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(false);
+  });
+
+  it("flags a reported failure even when its output looks clean", () => {
+    const entry: WorkLogPresentationEntry = {
+      ...base,
+      tone: "tool",
+      itemType: "command_execution",
+      toolLifecycleStatus: "completed",
+      detail: "done",
+      structuredPayload: commandItem({ outcomeReported: true, status: "failed", output: "done" }),
+    };
+    expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(true);
+  });
 });
 
 describe("resolveWorkEntryToolPresentation", () => {

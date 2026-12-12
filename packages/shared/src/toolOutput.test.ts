@@ -124,8 +124,40 @@ describe("toolOutputIndicatesFailure", () => {
 describe("commandIndicatesFailure", () => {
   it("reads a failure at the end of long output without an exit code", () => {
     const log = "compiling module\n".repeat(4_000);
-    expect(commandIndicatesFailure({ output: `${log}<exited with exit code 1>` })).toBe(true);
-    expect(commandIndicatesFailure({ output: `${log}<exited with exit code 0>` })).toBe(false);
+    const status = "completed";
+    expect(commandIndicatesFailure({ status, output: `${log}<exited with exit code 1>` })).toBe(
+      true,
+    );
+    expect(commandIndicatesFailure({ status, output: `${log}<exited with exit code 0>` })).toBe(
+      false,
+    );
+  });
+
+  it.each(["grep: exit code 2", "Error: ENOENT: no such file", "sh: foo: command not found"])(
+    "ignores failure text when the provider reported success: %s",
+    (output) => {
+      expect(commandIndicatesFailure({ status: "completed", outcomeReported: true, output })).toBe(
+        false,
+      );
+    },
+  );
+
+  it("trusts a reported failure over clean output and a zero exit code", () => {
+    expect(
+      commandIndicatesFailure({
+        status: "failed",
+        outcomeReported: true,
+        exitCode: 0,
+        output: "all good",
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps guessing from text when no outcome was reported", () => {
+    expect(commandIndicatesFailure({ status: "completed", output: "exit code 2" })).toBe(true);
+    expect(commandIndicatesFailure({ status: "completed", exitCode: 0, output: "ENOENT" })).toBe(
+      false,
+    );
   });
 });
 

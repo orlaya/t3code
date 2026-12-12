@@ -1968,6 +1968,8 @@ const OrchestrationV2TurnItemBaseFields = {
     }),
   ),
   toolNonExecutionKind: Schema.optional(Schema.String),
+  /** The provider reported success or failure itself, so `status` is final and output text is never guessed from. */
+  outcomeReported: Schema.optional(Schema.Literal(true)),
   toolSurface: Schema.optional(ToolActivitySurface),
   toolIcon: Schema.optional(ToolActivityIcon),
   toolSource: Schema.optional(ToolActivitySource),

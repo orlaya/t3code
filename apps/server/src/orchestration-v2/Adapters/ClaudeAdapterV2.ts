@@ -8612,6 +8612,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ...(input.toolNonExecutionKind === undefined
               ? {}
               : { toolNonExecutionKind: input.toolNonExecutionKind }),
+            // Claude's `is_error` already decides status, including non-zero Bash exits.
+            outcomeReported: true,
             id: turnItemId,
             threadId: input.threadId,
             runId: input.runId,
@@ -8635,6 +8637,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             updatedAt: input.updatedAt,
           } satisfies Pick<
             OrchestrationV2TurnItem,
+            | "outcomeReported"
             | "id"
             | "threadId"
             | "runId"

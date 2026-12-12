@@ -121,13 +121,14 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
   );
 }
 
-function useRowClassName(interactive: boolean, focusable = interactive) {
+function useRowClassName(interactive: boolean, focusable = interactive, failed = false) {
   const grouped = use(GroupedRows);
   return cn(
     "group/timeline-row relative w-full min-w-0 rounded-md px-0.5 text-left transition-colors",
     grouped ? "py-0" : "py-0.5",
     interactive && "cursor-pointer",
     focusable && focusRingClassName,
+    failed && "bg-destructive/8",
   );
 }
 
@@ -148,6 +149,7 @@ export function WorkLogButton({
 
 type RowProps = Omit<ComponentProps<"div">, "className" | "style"> & {
   toggle?: LineProps | undefined;
+  failed?: boolean | undefined;
 };
 
 /**
@@ -160,10 +162,11 @@ export function WorkLogRow({
   trailing,
   wrapLabel = false,
   toggle,
+  failed = false,
   children,
   ...rowProps
 }: RowContent & RowProps) {
-  const className = useRowClassName(rowProps.onClick !== undefined, false);
+  const className = useRowClassName(rowProps.onClick !== undefined, false, failed);
   const detailsId = useId();
   return (
     <div {...rowProps} className={className}>

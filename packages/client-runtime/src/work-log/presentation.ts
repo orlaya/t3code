@@ -366,6 +366,7 @@ function workEntryIndicatesToolFailureFromOutput(
     return true;
   }
   const item = entry.structuredPayload;
+  if (item?.outcomeReported) return item.status === "failed";
   if (item?.type === "command_execution") {
     // The exit code outranks text in the output or the command itself.
     if (item.exitCode !== undefined) return item.exitCode !== 0;
