@@ -71,7 +71,7 @@ import { ProviderInstanceIcon, providerTextColor } from "./ProviderInstanceIcon"
 import { cn } from "~/lib/utils";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
-import { Button, InlineButton } from "../ui/button";
+import { Button } from "../ui/button";
 import { T3Wordmark } from "../T3Wordmark";
 
 export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
@@ -168,16 +168,6 @@ export function V2LifecycleRow(props: {
           ) : (
             <T>Created thread</T>
           )
-        }
-        trailing={
-          <InlineButton
-            aria-label={
-              item.title != null ? gt`Open ${{ title: item.title }}` : gt`Open created thread`
-            }
-            onClick={() => props.onOpenThread(item.targetThreadId)}
-          >
-            <T>Open chat</T>
-          </InlineButton>
         }
       />
     );

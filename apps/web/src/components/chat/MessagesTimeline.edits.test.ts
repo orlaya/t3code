@@ -49,28 +49,24 @@ const shape = (rows: ReadonlyArray<MessagesTimelineRow>) =>
   );
 
 describe("edits in the timeline", () => {
-  it("splits tool groups around an edit and keeps it outside the turn fold", () => {
-    const timelineEntries = [
-      message("prompt", "user", 0),
-      work("read-a", 1, "command_execution"),
-      work("read-b", 2, "command_execution"),
-      work("edit", 3, "file_change"),
-      work("test-a", 4, "command_execution"),
-      work("test-b", 5, "command_execution"),
-      message("answer", "assistant", 6),
-    ];
-    const settled = (expandedRunIds?: ReadonlySet<never>) =>
-      deriveMessagesTimelineRows({
-        timelineEntries,
-        latestRun: { runId, status: "completed", startedAt: at(0), completedAt: at(6) },
-        isWorking: false,
-        turnDiffSummaries: [],
-        supportsConversationRollback: false,
-        ...(expandedRunIds ? { expandedRunIds } : {}),
-      });
+  it("splits a settled turn's tool groups around an edit", () => {
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        message("prompt", "user", 0),
+        work("read-a", 1, "command_execution"),
+        work("read-b", 2, "command_execution"),
+        work("edit", 3, "file_change"),
+        work("test-a", 4, "command_execution"),
+        work("test-b", 5, "command_execution"),
+        message("answer", "assistant", 6),
+      ],
+      latestRun: { runId, status: "completed", startedAt: at(0), completedAt: at(6) },
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
 
-    expect(shape(settled())).toEqual(["turn-fold", "work:edit"]);
-    expect(shape(settled(new Set([runId])))).toEqual([
+    expect(shape(rows)).toEqual([
       "turn-fold",
       "card:read-a+read-b",
       "work:edit",

@@ -260,7 +260,7 @@ function CompactingLabel({ createdAt }: { createdAt: string | null }) {
   );
 }
 
-// With no live card yet, Thinking opens a one-line card that its first thought or tool fills.
+// With no live card yet, the live line opens a one-line card that its first thought or tool fills.
 export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "thinking" }> }) {
   const { isCompacting, isPreparingWorktree } = use(TimelineRowActivityCtx);
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
@@ -273,19 +273,18 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
 
 function LiveThinkingLine({ label }: { label: string | undefined }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
   const m = useMessages();
   const { liveAnswerPreview, providerStartingLabel, providerStarting } =
     use(TimelineRowActivityCtx);
-  // A failed group keeps this line while an approval waits, but nothing is thinking then.
+  // A failed group can keep this line while an approval waits, but nothing is live then.
   const live = ctx.pendingApprovals.size === 0;
+  // The rows only add this line when one of these labels exists; there's no blind fallback.
   return (
     <LiveActivityRow
       label={
         (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
         label ??
-        liveAnswerPreview ??
-        gt`Thinking`
+        liveAnswerPreview
       }
       iconName="brain"
       iconNode={

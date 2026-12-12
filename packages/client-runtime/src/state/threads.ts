@@ -1577,7 +1577,6 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
             yield* Ref.set(resuming, canResume);
             const acceptBoundedSnapshot = yield* Ref.get(acceptsBoundedSocketSnapshots);
             const acceptTextDeltas = (yield* Ref.get(deltaResyncs)) < MAX_TEXT_DELTA_RESYNCS;
-            const acceptDeferredTurns = !(yield* Ref.get(deferTurnsDisabled));
 
             const input = {
               threadId,
@@ -1586,8 +1585,6 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
               ...(acceptBoundedSnapshot
                 ? {
                     acceptBoundedSnapshot: true as const,
-                    acceptDeferredWork: true as const,
-                    ...(acceptDeferredTurns ? { acceptDeferredTurns: true as const } : {}),
                     acceptCompactTurnItems: true as const,
                     acceptCompactIds: true as const,
                     acceptPrunedOffWindowMessages: true as const,
