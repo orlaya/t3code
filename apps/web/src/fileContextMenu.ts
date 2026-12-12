@@ -15,6 +15,7 @@ import {
   revealInFileExplorerLabelForOs,
 } from "~/components/preview/fileExplorerLabel";
 import { useEditorMenuIcons } from "./editorMenuIcons";
+import { usePreferredEditor } from "./editorPreferences";
 import { readLocalApi } from "./localApi";
 import {
   openRemoteEditorUrl,
@@ -142,6 +143,9 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     editorIds: availableEditors,
   };
   const editorIcons = useEditorMenuIcons(availableEditors);
+  const [preferredEditor] = usePreferredEditor(
+    availableEditors.filter((editor) => editor !== "file-manager"),
+  );
 
   const editorFailureTitle = (editor: EditorId) =>
     resolve(msg`Could not open in ${{ editor: EDITOR_LABEL_BY_ID.get(editor) ?? editor }}`);
@@ -223,6 +227,12 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       }),
     capabilities,
     activate,
+    /** Opens in the editor last picked from an Open In menu; false when none is available. */
+    openInPreferredEditor: (target: FileContextMenuTarget) => {
+      if (preferredEditor === null) return false;
+      void activate(`editor:${preferredEditor}`, target);
+      return true;
+    },
     show,
   };
 }

@@ -66,8 +66,7 @@ function withDirectoryListing(listing: readonly ProjectEntry[]): Disposable {
 }
 
 describe("FileBrowserPanel", () => {
-  it("dragging a file row carries a composer mention without opening it, and dragend releases it", async () => {
-    const onOpenFile = vi.fn();
+  it("dragging a file row carries a composer mention, and dragend releases it", async () => {
     await using _screen = await render(
       <FileBrowserPanel
         environmentId={EnvironmentId.make("env-files")}
@@ -75,7 +74,6 @@ describe("FileBrowserPanel", () => {
         projectName="repo"
         selectedPath={null}
         selectedPathRevealId={0}
-        onOpenFile={onOpenFile}
         workspaceMutationId={null}
       />,
     );
@@ -86,22 +84,13 @@ describe("FileBrowserPanel", () => {
     row.dispatchEvent(
       new DragEvent("dragstart", { bubbles: true, cancelable: true, composed: true, dataTransfer }),
     );
-    // The tree selects the row the drag picked up; mid-drag that must not open it.
     row.click();
     await vi.waitFor(() => expect(row.getAttribute("aria-selected")).toBe("true"));
 
     expect(dataTransfer.getData(COMPOSER_MENTION_DRAG_TYPE)).toContain("README.md");
-    expect(onOpenFile).not.toHaveBeenCalled();
 
     row.dispatchEvent(new DragEvent("dragend", { bubbles: true, composed: true, dataTransfer }));
     await vi.waitFor(() => expect(row.getAttribute("aria-selected")).not.toBe("true"));
-
-    row.click();
-    await vi.waitFor(() => expect(onOpenFile).toHaveBeenCalledTimes(1));
-
-    // The selection stays put, so reopening the selected file must not depend on a selection change.
-    row.click();
-    await vi.waitFor(() => expect(onOpenFile).toHaveBeenCalledTimes(2));
   });
 
   it("keeps an open search accurate when a very large folder listing arrives", async () => {
@@ -112,7 +101,6 @@ describe("FileBrowserPanel", () => {
         projectName="repo"
         selectedPath={null}
         selectedPathRevealId={0}
-        onOpenFile={() => {}}
         workspaceMutationId={null}
       />
     );

@@ -14,6 +14,8 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   /* No file icons; the slot stays so file names line up with folder names. */
   button[data-item-type='file'] [data-item-section='icon'] { visibility: hidden; }
   button[data-item-type='folder'] [data-item-section='icon'] svg { width: 10px; height: 10px; }
+  /* Row colour carries git status, for folders too, so no status letters or dots. */
+  [data-item-section='git'] { display: none; }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
   button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }

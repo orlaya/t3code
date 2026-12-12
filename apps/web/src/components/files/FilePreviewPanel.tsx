@@ -2094,7 +2094,6 @@ function FilePreviewPanelContent({
                     : trailChildOf(hostFolderPath, breadcrumbTrail ?? hostFolderPath)
                 }
                 selectedPathRevealId={revealRequestId}
-                onOpenFile={onOpenFile}
                 onOpenFilePreview={(path) => {
                   setRenderMarkdownPreferred(true);
                   onOpenFile(path);

@@ -70,6 +70,13 @@ export function areAllDirectoriesExpanded(
   );
 }
 
+export function isAnyDirectoryExpanded(
+  model: FileTreeExpansionModel,
+  directoryPaths: readonly string[],
+): boolean {
+  return directoryPaths.some((path) => asDirectoryHandle(model.getItem(path))?.isExpanded());
+}
+
 export function setAllDirectoriesExpanded(
   model: FileTreeExpansionModel,
   directoryPaths: readonly string[],

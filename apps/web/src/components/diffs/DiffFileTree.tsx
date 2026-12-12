@@ -4,6 +4,7 @@ import { T, useGT } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { withFolderGitStatus } from "~/components/files/fileTreeGitStatus";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
@@ -75,10 +76,12 @@ export function DiffFileTree({
       },
     };
   });
-  const gitStatus: ReadonlyArray<GitStatusEntry> = entries.map((entry) => ({
-    path: presented.modelPath(entry.path),
-    status: entry.status,
-  }));
+  const gitStatus: ReadonlyArray<GitStatusEntry> = withFolderGitStatus(
+    entries.map((entry) => ({
+      path: presented.modelPath(entry.path),
+      status: entry.status,
+    })),
+  );
   const syncingSelectionRef = useRef(false);
   const handledRevealRef = useRef<{
     path: string;

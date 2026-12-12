@@ -51,6 +51,8 @@ More in [00_development.md](docs/operations/00_development.md).
 - If a change breaks an existing test, update it. If it covers something we've removed, delete it.
 - Don't run the whole test suite or `vp run check:changed` unless asked.
 - `apps/server/src/cli/invocation.test.ts` and `triage.test.ts` fail on a Mac because of its symlinked temp folder. They pass with `TMPDIR=/private/tmp`.
+- `GitVcsDriverCore.test.ts` "runs background Git in its own lane…" is a known failure, left alone until it causes a real problem.
+- I don't have playwright installed, and this fork is just for me, so those tests can be ignored.
 
 ## Where code lives
 
