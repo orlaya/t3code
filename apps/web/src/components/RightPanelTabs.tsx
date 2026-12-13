@@ -363,6 +363,9 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+// Key hints give way to the labels in a narrow panel; the keys still work.
+const SURFACE_KEY_HINT_CLASS = "hidden @[17rem]/surfaces:inline-flex";
+
 function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
@@ -554,7 +557,7 @@ function RightPanelEmptyState(props: {
         props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
       }
       className={cn(
-        "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
+        "@container/surfaces scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
         "pb-(--workspace-topbar-height)",
       )}
     >
@@ -594,7 +597,7 @@ function RightPanelEmptyState(props: {
                   >
                     {messages(action.label)}
                   </span>
-                  <Kbd>{action.shortcut}</Kbd>
+                  <Kbd className={SURFACE_KEY_HINT_CLASS}>{action.shortcut}</Kbd>
                 </button>
                 {action.label === "Browser" && props.browserProfiles.length > 1 ? (
                   <Menu>
@@ -602,7 +605,7 @@ function RightPanelEmptyState(props: {
                       render={
                         <Button
                           aria-label={gt`Open browser in a profile`}
-                          className="absolute top-1/2 right-8 -translate-y-1/2"
+                          className="absolute top-1/2 right-1 -translate-y-1/2 @[17rem]/surfaces:right-8"
                           size="icon-xs"
                           variant="ghost-muted"
                         />
@@ -635,7 +638,7 @@ function RightPanelEmptyState(props: {
                   >
                     {actionIcon(action, "size-4")}
                     <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
-                    <Kbd>{action.shortcut}</Kbd>
+                    <Kbd className={SURFACE_KEY_HINT_CLASS}>{action.shortcut}</Kbd>
                   </div>
                 }
               />
@@ -1698,7 +1701,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       <div
         className={cn(
           "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-1 pl-2",
-          props.mode === "inline" && !props.layoutControls ? "pr-22" : "pr-3",
+          // Layout controls sit where the window's titlebar controls do, so they don't jump on open.
+          props.layoutControls
+            ? "pr-(--workspace-controls-right)"
+            : props.mode === "inline"
+              ? "pr-22"
+              : "pr-3",
           ownsDesktopTitleBar && "drag-region",
           ownsDesktopTitleBar && "wco:pr-(--workspace-native-controls-inset)",
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,

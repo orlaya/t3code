@@ -1,13 +1,16 @@
 import { T } from "gt-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
+import { RESIZABLE_WIDTH_PROPERTY, type ResizableWidthHandlers } from "../hooks/useResizableWidth";
 import { dataTransferHasComposerMention } from "./chat/composerMentionDrag";
+import { RightPanelResizeHandle } from "./preview/RightPanelResizeHandle";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "./ui/sheet";
 
 export function RightPanelSheet(props: {
   animationDurationMs: number;
   /** The docked panel's width, so switching layouts keeps the size the user chose. */
   width: number;
+  resizeHandlers?: ResizableWidthHandlers;
   children: ReactNode;
   open: boolean;
   onClose: () => void;
@@ -50,7 +53,13 @@ export function RightPanelSheet(props: {
         showCloseButton={false}
         keepMounted
         passThroughOutside={mentionDragActive}
-        style={{ width: props.width }}
+        // A drag rewrites the property on the popup each frame, as the docked panel's host does.
+        style={
+          {
+            [RESIZABLE_WIDTH_PROPERTY]: `${props.width}px`,
+            width: `var(${RESIZABLE_WIDTH_PROPERTY})`,
+          } as CSSProperties
+        }
         className="max-w-[calc(100%-3rem)] wco:mt-(--workspace-topbar-height) wco:h-[calc(100%-var(--workspace-topbar-height))] wco:max-h-[calc(100%-var(--workspace-topbar-height))]"
       >
         <SheetHeader className="sr-only">
@@ -58,6 +67,7 @@ export function RightPanelSheet(props: {
             <T>Workspace panel</T>
           </SheetTitle>
         </SheetHeader>
+        {props.resizeHandlers ? <RightPanelResizeHandle handlers={props.resizeHandlers} /> : null}
         {props.children}
       </SheetPopup>
     </Sheet>
