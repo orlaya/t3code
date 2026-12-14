@@ -284,6 +284,13 @@ export function applyServerConfigProjection(
         latestEvent: event,
         source: "live",
       }));
+    // Carries no config, only a signal for open file trees to list their folders again.
+    case "fileTreeExclusionsUpdated":
+      return Option.map(current, (projection) => ({
+        ...projection,
+        latestEvent: event,
+        source: "live",
+      }));
     // Callers expand compact wire events first.
     case "compactSnapshot":
     case "settingsPatched":

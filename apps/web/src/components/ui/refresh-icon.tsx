@@ -16,13 +16,15 @@ const refreshIconVariants = cva("", {
   },
 });
 
+// `halfTurn` plays one half turn, for a click that settles too fast to see the spin.
 export function RefreshIcon({
   refreshing = false,
+  halfTurn = false,
   className,
   size,
   ...props
 }: React.ComponentPropsWithoutRef<typeof RefreshCwIcon> &
-  VariantProps<typeof refreshIconVariants> & { refreshing?: boolean }) {
+  VariantProps<typeof refreshIconVariants> & { refreshing?: boolean; halfTurn?: boolean }) {
   return (
     <RefreshCwIcon
       aria-hidden
@@ -30,6 +32,7 @@ export function RefreshIcon({
       className={cn(
         refreshIconVariants({ size }),
         refreshing && "motion-safe:visible-animate-spin",
+        halfTurn && "motion-safe:animate-half-turn",
         className,
       )}
       {...props}

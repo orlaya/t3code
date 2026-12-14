@@ -32,6 +32,7 @@ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
+import * as ZedFileScanExclusions from "./ZedFileScanExclusions.ts";
 
 export class WorkspaceEntriesWindowsPathUnsupportedError extends Schema.TaggedError<WorkspaceEntriesWindowsPathUnsupportedError>()(
   "WorkspaceEntriesWindowsPathUnsupportedError",
@@ -182,6 +183,33 @@ export const make = Effect.gen(function* () {
       });
   };
   const vcsProcess = yield* VcsProcess.VcsProcess;
+  const zedExclusions = yield* ZedFileScanExclusions.ZedFileScanExclusions;
+
+  // The main checkout's folder name, so a worktree is matched like the project it belongs to.
+  const rootNames = new Map<string, string>();
+  const resolveRootName = Effect.fn("WorkspaceEntries.resolveRootName")(function* (cwd: string) {
+    const known = rootNames.get(cwd);
+    if (known !== undefined) return known;
+    const commonDir = yield* vcsProcess
+      .run({
+        operation: "WorkspaceEntries.list",
+        command: "git",
+        args: ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+        cwd,
+        allowNonZeroExit: true,
+        timeoutMs: 10_000,
+      })
+      .pipe(
+        Effect.map((result) => (result.exitCode === 0 ? result.stdout.trim() : "")),
+        Effect.orElseSucceed(() => ""),
+      );
+    const rootName =
+      path.basename(commonDir) === ".git"
+        ? path.basename(path.dirname(commonDir))
+        : path.basename(cwd);
+    rootNames.set(cwd, rootName);
+    return rootName;
+  });
 
   const normalizeWorkspaceRoot = Effect.fn("WorkspaceEntries.normalizeWorkspaceRoot")(function* (
     cwd: string,
@@ -448,6 +476,8 @@ export const make = Effect.gen(function* () {
                   relativePath: directoryPath,
                 })
                 .pipe(Effect.mapError(toError));
+        const isExcluded = yield* zedExclusions.current;
+        const rootName = yield* resolveRootName(normalizedCwd);
         const { entries, throughSymlink, nestedGitRoots } = yield* Effect.tryPromise({
           try: async () => {
             const root = await NodeFSP.realpath(normalizedCwd);
@@ -470,7 +500,10 @@ export const make = Effect.gen(function* () {
             if (!isListable(directory) || target.relativePath.split("/").includes(".git")) {
               throw new Error("Directory must not be a network share or inside .git.");
             }
-            const children = await NodeFSP.readdir(directory, { withFileTypes: true });
+            const prefix = target.relativePath ? `${target.relativePath}/` : "";
+            const children = (await NodeFSP.readdir(directory, { withFileTypes: true })).filter(
+              (child) => !isExcluded(prefix + child.name, rootName),
+            );
             // Reject canonical ancestors so "Expand all folders" cannot follow a cycle.
             let visitedFolders: Promise<ReadonlyArray<string>> | undefined;
             const loadVisitedFolders = () =>

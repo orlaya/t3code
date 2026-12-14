@@ -212,6 +212,7 @@ import * as LayoutCommandApprovalWrites from "../src/workspace/LayoutCommandAppr
 import { ThreadWorktreeRestore } from "../src/workspace/restoreMissingWorktree.ts";
 import * as TaskFolders from "../src/workspace/TaskFolders.ts";
 import * as WorkspaceEntries from "../src/workspace/WorkspaceEntries.ts";
+import * as ZedFileScanExclusions from "../src/workspace/ZedFileScanExclusions.ts";
 import * as WorkspaceFileSystem from "../src/workspace/WorkspaceFileSystem.ts";
 import * as WorkspaceFolders from "../src/workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../src/workspace/WorkspacePaths.ts";
@@ -1397,6 +1398,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(ThreadSearch.ThreadSearch)({}),
         Layer.mock(UsageService.UsageService)({}),
         Layer.mock(VcsProvisioningService.VcsProvisioningService)({}),
+        ZedFileScanExclusions.layerEmpty,
         Layer.mock(WorkspaceEntries.WorkspaceEntries)({
           list: () =>
             Effect.succeed({

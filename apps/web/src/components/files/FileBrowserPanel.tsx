@@ -8,6 +8,7 @@ import type {
 } from "@pierre/trees";
 import type { ContextMenuSource, EnvironmentId, ProjectEntry } from "@t3tools/contracts";
 import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
+import { useAtomMount, useAtomSubscribe } from "@effect/atom-react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -23,6 +24,7 @@ import { useComposerHandleContext } from "~/composerHandleContext";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useEnvironmentQuery } from "~/state/query";
+import { serverEnvironment } from "~/state/server";
 import { vcsEnvironment } from "~/state/vcs";
 import { useTheme } from "~/hooks/useTheme";
 import { useWorkspaceMutationRefresh } from "~/hooks/useWorkspaceMutationRefresh";
@@ -77,6 +79,9 @@ function treePath(entry: ProjectEntry): string {
 
 function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }) {
   const gt = useGT();
+  // A local refresh settles before the spin can start, so each click shows a half turn first;
+  // a refresh still running after it carries on spinning from the same angle.
+  const [clicked, setClicked] = useState(false);
   return (
     <SharedTooltipTrigger
       render={
@@ -85,13 +90,21 @@ function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }
           variant="ghost"
           size="icon-micro"
           aria-label={gt`Refresh workspace files`}
-          onClick={props.onRefresh}
+          onClick={() => {
+            setClicked(true);
+            props.onRefresh();
+          }}
         />
       }
       label={props.isPending ? gt`Refreshing…` : gt`Refresh files`}
     >
       {/* A full circle reads larger than the chevrons beside it, so it sits a step smaller. */}
-      <RefreshIcon refreshing={props.isPending} size="xs" />
+      <RefreshIcon
+        refreshing={props.isPending && !clicked}
+        size="xs"
+        halfTurn={clicked}
+        onAnimationEnd={() => setClicked(false)}
+      />
     </SharedTooltipTrigger>
   );
 }
@@ -554,6 +567,17 @@ export default function FileBrowserPanel({
       if (query.trim()) pathSearch.refresh();
     },
     resourceKey: `files:${environmentId}:${cwd}`,
+  });
+  // Zed's file_scan_exclusions decide what the server lists, so an edit to them lists folders again.
+  const serverConfig = serverEnvironment.configProjection({ environmentId, input: {} });
+  useAtomMount(serverConfig);
+  useAtomSubscribe(serverConfig, (result) => {
+    const projection = AsyncResult.getOrElse(result, () => null);
+    if (
+      projection?.source === "live" &&
+      projection.latestEvent.type === "fileTreeExclusionsUpdated"
+    )
+      refreshDirectories();
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies tree path changes to the imperative Pierre tree model as a reset or batch update
