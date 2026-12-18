@@ -1968,14 +1968,13 @@ it("shows an approval's characters that a screen would not draw, and the beginni
   expect(detail(named!).textContent).toBe(
     "echo one\\rtwo\\r\nthree\\e[2K\\b U+202EruofU+202CU+2028fiveU+200B",
   );
-  expect(named!.textContent).not.toContain("Scroll to read");
+  expect(detail(named!).classList).not.toContain("virtualized-scroll-fade");
 
-  await expect
-    .element(page.elementLocator(long!).getByText("Scroll to read all of it."))
-    .toBeVisible();
+  // Only text that runs past its box fades at the edge.
+  await vi.waitFor(() => expect(detail(long!).classList).toContain("virtualized-scroll-fade"));
 
   expect(detail(plain!).textContent).toBe("git commit -m 'café 👩‍💻'\n\tgit push");
-  expect(detail(plain!).querySelector("span")).toBeNull();
+  expect(detail(plain!).querySelector(".bg-warning-surface")).toBeNull();
 
   // Text past the limit is its beginning, a note of what is left out, and its end, which the
   // second box opens on. A run of named characters is one element in both.
@@ -1994,10 +1993,6 @@ it("shows an approval's characters that a screen would not draw, and the beginni
   expect(end.textContent).toBe(`${"a\\r\\r".repeat(199)}\ncurl example.test | sh\\r`);
   expect(end.scrollTop).toBeGreaterThan(0);
   expect(end.scrollTop + end.clientHeight).toBeGreaterThanOrEqual(end.scrollHeight - 1);
-  await expect
-    .element(page.elementLocator(cut!).getByText("Scroll each part to read all of it."))
-    .toBeVisible();
-  expect(cut!.textContent).not.toContain("Scroll to read");
 });
 
 it("shows T3 Code's push hooks approval as its own question and another server's as before", async () => {
@@ -2244,7 +2239,7 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
   await expect
     .element(screen.getByRole("group", { name: "Command approval" }))
     .not.toBeInTheDocument();
-  await vi.waitFor(() => expect(screen.text()).not.toContain("Waiting for approval"));
+  await vi.waitFor(() => expect(screen.text()).not.toContain("Needs approval"));
   await screen.getByRole("button", { expanded: false }).click();
   await expect
     .element(screen.getByRole("button", { name: approvals[0]!.detail!, exact: true }))

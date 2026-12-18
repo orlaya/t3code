@@ -5,53 +5,39 @@ import {
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
 import { msg, T, useMessages, type Msg } from "gt-react";
-import { ShieldIcon } from "lucide-react";
 import { memo, use } from "react";
-import { cn } from "../../lib/utils";
 import { type PendingApproval } from "../../session-logic";
 import { InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { ApprovalCard, ApprovalCardNote } from "./ApprovalCard";
+import { ApproveShortcutContext } from "./approvalShortcut";
 import { ApprovalText } from "./ApprovalText";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
-import {
-  ToolActivityIconView,
-  type WorkEntryIconName,
-  workLogIconSizeClassName,
-} from "./TimelineToolActivityIcon";
 import { TimelineRowCtx } from "./timelineRowContext";
-import { WorkLogRow } from "./WorkLog";
 
 const APPROVAL_PRESENTATION = {
   command: {
-    icon: "terminal",
     label: msg("Command approval"),
     detailLabel: msg({ context: "noun, shell command awaiting approval" })`Command`,
   },
   "file-change": {
-    icon: "pen-line",
     label: msg("File change approval"),
     detailLabel: msg("File change"),
   },
   "file-read": {
-    icon: "search",
     label: msg("File read approval"),
     detailLabel: msg("File to read"),
   },
   permission: {
-    icon: "wrench",
     label: msg("App permission approval"),
     detailLabel: msg("Permission request"),
   },
   "mcp-elicitation": {
-    icon: "hammer",
     label: msg("App access approval"),
     detailLabel: msg("App access request"),
   },
-} satisfies Record<
-  PendingApproval["requestKind"],
-  { icon: WorkEntryIconName; label: string; detailLabel: string | Msg }
->;
+} satisfies Record<PendingApproval["requestKind"], { label: string; detailLabel: string | Msg }>;
 
 export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalRow({
   approval,
@@ -59,89 +45,77 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   approval: PendingApproval;
 }) {
   const { respondingRequestIds, canOperateThread, onRespondToApproval } = use(TimelineRowCtx);
+  const approveShortcut = use(ApproveShortcutContext);
   const m = useMessages();
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // T3 Code's own question reads as the app asking: a plain sentence, then what it names.
   const { pushHooks } = approval;
-  const label = pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label;
+  const isCommand = approval.requestKind === "command";
   const canRespond = approval.responseCapability === "live";
   return (
-    <WorkLogRow
+    <ApprovalCard
       role="group"
-      aria-label={m(label)}
+      aria-label={m(pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label)}
       data-v2-item-type="approval_request"
-      wrapLabel
-      icon={
-        <ToolActivityIconView
-          icon={undefined}
-          fallbackName={pushHooks ? "terminal" : presentation.icon}
-          className={cn("block shrink-0 stroke-2 text-icon-muted", workLogIconSizeClassName)}
-          muted
-        />
-      }
-      label={
-        pushHooks ? (
-          <span className="block min-w-0 text-foreground select-text! wrap-anywhere">
-            {m(PUSH_HOOKS_APPROVAL_QUESTION)}
-          </span>
-        ) : (
-          <ApprovalText
-            text={approval.detail || m(presentation.label)}
-            label={m(presentation.detailLabel)}
-          />
-        )
-      }
-    >
-      <div className="ms-(--work-log-label-inset) flex min-w-0 flex-col gap-1 pb-1 text-xs">
-        {pushHooks ? <PushHooksApprovalDetails pushHooks={pushHooks} /> : null}
-        {approval.appName ? (
-          <span className="text-muted-foreground wrap-anywhere">{approval.appName}</span>
-        ) : null}
-        {approval.reason ? (
-          <span className="text-muted-foreground select-text wrap-anywhere">{approval.reason}</span>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {canRespond ? (
-            <>
-              <span className="inline-flex items-center gap-1 text-warning">
-                <ShieldIcon aria-hidden className="size-3 shrink-0" />
-                <T>Waiting for approval</T>
-              </span>
-              {onRespondToApproval ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <ComposerPendingApprovalActions
-                    requestId={approval.requestId}
-                    disabled={!canOperateThread}
-                    isResponding={respondingRequestIds.includes(approval.requestId)}
-                    canRespond={canRespond}
-                    options={approval.options}
-                    onRespondToApproval={onRespondToApproval}
-                  />
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <span className="text-warning">
+      className="mb-2"
+      subject={pushHooks || isCommand ? null : m(presentation.detailLabel)}
+      footer={
+        <>
+          {approval.fullAccessOverride ? (
+            <div className="me-auto px-1">
+              <Popover>
+                <PopoverTrigger openOnHover render={<InlineButton tone="muted" />}>
+                  {m(FULL_ACCESS_OVERRIDE_QUESTION)}
+                </PopoverTrigger>
+                <PopoverPopup
+                  aria-label={m(FULL_ACCESS_OVERRIDE_QUESTION)}
+                  tooltipStyle
+                  side="top"
+                  className="max-w-[min(22rem,calc(100vw-2rem))] whitespace-normal"
+                >
+                  {fullAccessOverrideExplanation(approval.fullAccessOverride, m)}
+                </PopoverPopup>
+              </Popover>
+            </div>
+          ) : null}
+          {!canRespond ? (
+            <span className="px-1 py-0.5 text-warning">
               <T>Provider process is gone. Interrupt or restart the run to respond.</T>
             </span>
-          )}
-          {approval.fullAccessOverride ? (
-            <Popover>
-              <PopoverTrigger openOnHover render={<InlineButton tone="muted" />}>
-                {m(FULL_ACCESS_OVERRIDE_QUESTION)}
-              </PopoverTrigger>
-              <PopoverPopup
-                aria-label={m(FULL_ACCESS_OVERRIDE_QUESTION)}
-                tooltipStyle
-                side="top"
-                className="max-w-[min(22rem,calc(100vw-2rem))] whitespace-normal"
-              >
-                {fullAccessOverrideExplanation(approval.fullAccessOverride, m)}
-              </PopoverPopup>
-            </Popover>
+          ) : onRespondToApproval ? (
+            <ComposerPendingApprovalActions
+              requestId={approval.requestId}
+              disabled={!canOperateThread}
+              isResponding={respondingRequestIds.includes(approval.requestId)}
+              canRespond={canRespond}
+              options={approval.options}
+              approveShortcut={
+                approveShortcut?.requestId === approval.requestId ? approveShortcut : null
+              }
+              onRespondToApproval={onRespondToApproval}
+            />
           ) : null}
-        </div>
-      </div>
-    </WorkLogRow>
+        </>
+      }
+    >
+      {pushHooks ? (
+        <>
+          <ApprovalCardNote className="pt-1 pb-1 text-foreground">
+            {m(PUSH_HOOKS_APPROVAL_QUESTION)}
+          </ApprovalCardNote>
+          <ApprovalCardNote>
+            <PushHooksApprovalDetails pushHooks={pushHooks} />
+          </ApprovalCardNote>
+        </>
+      ) : (
+        <ApprovalText
+          text={approval.detail || m(presentation.label)}
+          label={m(presentation.detailLabel)}
+          command={isCommand && Boolean(approval.detail)}
+        />
+      )}
+      {approval.appName ? <ApprovalCardNote>{approval.appName}</ApprovalCardNote> : null}
+      {approval.reason ? <ApprovalCardNote>{approval.reason}</ApprovalCardNote> : null}
+    </ApprovalCard>
   );
 });

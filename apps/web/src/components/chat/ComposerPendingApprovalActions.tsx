@@ -8,6 +8,7 @@ import { memo } from "react";
 import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+import type { ApproveShortcut } from "./approvalShortcut";
 import { composerFloatingLayerProps } from "./composerEventScope";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
@@ -18,6 +19,8 @@ interface ComposerPendingApprovalActionsProps {
   canRespond: boolean;
   disabled?: boolean;
   options?: ReadonlyArray<ProviderApprovalOption> | undefined;
+  /** Set when the approve shortcut answers this request. */
+  approveShortcut?: ApproveShortcut | null;
   onRespondToApproval: (
     requestId: RuntimeRequestId,
     decision: ProviderApprovalDecision,
@@ -46,6 +49,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   canRespond,
   disabled = false,
   options: providerOptions,
+  approveShortcut = null,
   onRespondToApproval,
 }: ComposerPendingApprovalActionsProps) {
   const gt = useGT();
@@ -54,57 +58,23 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   const options: ReadonlyArray<ProviderApprovalOption> =
     providerOptions ??
     DEFAULT_APPROVAL_OPTIONS.map((option) => ({ ...option, label: m(option.label) }));
-  const primaryOptions = options.filter(
-    (option) => option.decision === "decline" || option.decision === "accept",
-  );
+  // Approve always sits last, whatever order the provider lists them in.
+  const primaryOptions = [
+    ...options.filter((option) => option.decision === "decline"),
+    ...options.filter((option) => option.decision === "accept"),
+  ];
   const moreOptions = options.filter(
     (option) => option.decision !== "decline" && option.decision !== "accept",
   );
 
   return (
     <>
-      {primaryOptions.map((option) => {
-        const buttonProps = {
-          disabled: disabled || isResponding || !canRespond,
-          "aria-description": option.warning,
-          onClick: () => {
-            if (!disabled && !isResponding && canRespond) {
-              void onRespondToApproval(requestId, option.decision);
-            }
-          },
-        };
-        const content = (
-          <>
-            {option.warning ? <TriangleAlertIcon className="size-3 shrink-0" /> : null}
-            <span>{option.label}</span>
-          </>
-        );
-        const button = (
-          <Button
-            key={option.decision}
-            {...buttonProps}
-            size="sm-multiline"
-            variant={option.decision === "accept" ? "default" : "outline"}
-          >
-            {content}
-          </Button>
-        );
-        return option.warning ? (
-          <SharedTooltipTrigger key={option.decision} render={button} label={option.warning} />
-        ) : (
-          button
-        );
-      })}
       {moreOptions.length > 0 ? (
         <Menu>
           <MenuTrigger
             disabled={disabled || isResponding || !canRespond}
             render={
-              <Button
-                size="icon-sm-fixed"
-                variant="outline"
-                aria-label={gt`More approval options`}
-              />
+              <Button size="icon-xs" variant="ghost-muted" aria-label={gt`More approval options`} />
             }
           >
             <EllipsisIcon />
@@ -134,6 +104,47 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
           </MenuPopup>
         </Menu>
       ) : null}
+      {primaryOptions.map((option) => {
+        const buttonProps = {
+          disabled: disabled || isResponding || !canRespond,
+          "aria-description": option.warning,
+          onClick: () => {
+            if (!disabled && !isResponding && canRespond) {
+              void onRespondToApproval(requestId, option.decision);
+            }
+          },
+        };
+        const content = (
+          <>
+            {option.warning ? <TriangleAlertIcon className="size-3 shrink-0" /> : null}
+            <span>{option.label}</span>
+            {option.decision === "accept" && approveShortcut?.label ? (
+              <kbd
+                ref={approveShortcut.hintRef}
+                aria-hidden
+                className="font-normal font-sans opacity-60"
+              >
+                {approveShortcut.label}
+              </kbd>
+            ) : null}
+          </>
+        );
+        const button = (
+          <Button
+            key={option.decision}
+            {...buttonProps}
+            size="xs-multiline"
+            variant={option.decision === "accept" ? "default" : "ghost-muted"}
+          >
+            {content}
+          </Button>
+        );
+        return option.warning ? (
+          <SharedTooltipTrigger key={option.decision} render={button} label={option.warning} />
+        ) : (
+          button
+        );
+      })}
     </>
   );
 });
